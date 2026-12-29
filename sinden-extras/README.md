@@ -1,6 +1,6 @@
 # Sinden Lightgun Extras — Bonus Guide Suite (`v45`)
 
-> [**← Core Guide Home**](../README.md) · [**🎯 Bonus Guide — Sinden Lightguns & Crosshairs**](../docs/04-sinden-lightguns-and-crosshairs.md) · [**Button Cheatsheet**](SINDEN_CHEATSHEET.md) · [**Per-Game Recoil**](recoil/README.md)
+> [**← Core Guide Home**](../README.md) · [**🎯 Bonus Guide — Sinden Lightgun Suite**](../docs/bonus-sinden-lightgun-suite.md) · [**Button Cheatsheet**](SINDEN_CHEATSHEET.md) · [**Per-Game Recoil**](recoil/README.md)
 
 Everything in this optional **Bonus Guide** folder gets **1 or 2 Sinden Lightguns** running cleanly on PS5 Batocera Butterfly (v45) — kernel UVC drivers, Mono runtime fixes, **always-on global crosshairs across 30+ emulators & `lr-mame`**, safe hotkey chords, and automatic per-game Single Shot vs. Machine Gun recoil switching.
 

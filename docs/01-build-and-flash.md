@@ -17,7 +17,7 @@ Build a bootable **PS5 Batocera Butterfly (v45)** disk image from source using D
 |---|---|
 | **PS5 Hardware** | PlayStation 5 configured to boot a PS5 Linux kernel (`bzImage` + `initrd.img` + `cmdline.txt` + `vram.txt` from a FAT32 USB partition) |
 | **USB Storage** | USB 3.0 flash drive or SSD (`32 GB+` for USB-only use, or a small `32 GB` stick if moving to internal M.2 NVMe in [**Part 2**](02-m2-nvme-install.md)) |
-| **Optional Peripherals** | USB keyboard (`Ctrl+Alt+F3` local shell) and 1–2 Sinden Lightguns (see the [**Bonus Sinden Guide**](04-sinden-lightguns-and-crosshairs.md)) |
+| **Optional Peripherals** | USB keyboard (`Ctrl+Alt+F3` local shell) and 1–2 Sinden Lightguns (see the [**Bonus Sinden Guide**](bonus-sinden-lightgun-suite.md)) |
 | **Build Host** | Linux or Windows WSL2 + Docker Desktop with `--privileged` `linux/amd64` support |
 | **Build Disk Space** | **~35 GB free** (kernel source, `batocera-x86_64-45-*.img.gz`, extracted chroot, and the final `16 GB` `.img`) |
 

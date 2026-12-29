@@ -1,6 +1,6 @@
 # Per-Game Sinden Recoil Switcher (Single Shot vs. Machine Gun vs. Off)
 
-> [**← Core Guide Home**](../../README.md) · [**🎯 Bonus Guide: Sinden Lightguns**](../../docs/04-sinden-lightguns-and-crosshairs.md) · [**Sinden Extras**](../README.md)
+> [**← Core Guide Home**](../../README.md) · [**🎯 Bonus Guide: Sinden Lightgun Suite**](../../docs/bonus-sinden-lightgun-suite.md) · [**Sinden Extras**](../README.md)
 
 Stock Batocera sets `controllers.guns.recoil` **globally**, so switching between a single-shot game (*Time Crisis*, *Duck Hunt*, *Point Blank*, *House of the Dead 1–3*) and a full-auto cabinet (*Operation Wolf*, *Alien 3*, *Terminator 2*, *Ghost Squad*, *HOTD 4*, *Let's Go Jungle*, *Aliens Armageddon*, etc.) normally forces you to hold <kbd>D-Pad Up</kbd> on every gun for 3–5 seconds before each game.
 

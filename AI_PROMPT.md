@@ -1,6 +1,6 @@
 # AI Assistant Prompts (Antigravity / Claude Code / Codex / Cursor)
 
-> [**← Guide Home**](README.md) · [**Part 1 — Build**](docs/01-build-and-flash.md) · [**Part 3 — Offline Upgrades**](docs/03-upgrading-batocera.md) · [**🎯 Bonus — Sinden Guide**](docs/04-sinden-lightguns-and-crosshairs.md)
+> [**← Guide Home**](README.md) · [**Part 1 — Build**](docs/01-build-and-flash.md) · [**Part 3 — Offline Upgrades**](docs/03-upgrading-batocera.md) · [**🎯 Bonus — Sinden Guide**](docs/bonus-sinden-lightgun-suite.md)
 
 Copy and paste the prompt matching where you are starting from into **Antigravity** or any terminal-capable AI coding agent. Every prompt tells the agent to inspect read-only first, back up configs before editing, avoid `batocera-save-overlay` on PS5 ext4 rootfs, and verify the live result afterward.
 

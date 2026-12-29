@@ -157,7 +157,7 @@ done
 ```
 
 > [!TIP]
-> **Using Sinden Lightguns with your migrated library?** Head over to the [**Bonus Guide — Sinden Lightguns, Crosshairs & Recoil**](04-sinden-lightguns-and-crosshairs.md) (or run `sh /path/to/enable_all_crosshairs.sh`) to enable always-on crosshairs across all migrated systems.
+> **Using Sinden Lightguns with your migrated library?** Head over to the [**Bonus Guide — Sinden Lightgun Suite (Optional)**](bonus-sinden-lightgun-suite.md) (or run `sh /path/to/enable_all_crosshairs.sh`) to enable always-on crosshairs across all migrated systems.
 
 ---
 

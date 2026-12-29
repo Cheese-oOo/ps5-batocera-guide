@@ -1,6 +1,6 @@
 # Sinden Lightgun — PS5 Batocera Butterfly (v45) Input & Hotkey Reference
 
-> [**← Core Guide Home**](../README.md) · [**🎯 Bonus Guide: Sinden Lightguns**](../docs/04-sinden-lightguns-and-crosshairs.md) · [**Sinden Extras →**](README.md)
+> [**← Core Guide Home**](../README.md) · [**🎯 Bonus Guide: Sinden Lightgun Suite**](../docs/bonus-sinden-lightgun-suite.md) · [**Sinden Extras →**](README.md)
 
 <p align="center">
   <img src="../assets/sinden-layout.svg" alt="Sinden Lightgun Physical Button Map &amp; Modifier Roles" width="100%" />

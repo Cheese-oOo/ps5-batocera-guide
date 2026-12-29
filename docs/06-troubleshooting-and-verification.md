@@ -1,6 +1,6 @@
 # Part 5 of 5 — Troubleshooting & System Health Verification
 
-> [**← Part 4: Migrating an Existing Drive**](05-migrating-existing-userdata.md) · [**Guide Home**](../README.md) · [**🎯 Bonus: Sinden Lightgun Guide →**](04-sinden-lightguns-and-crosshairs.md)
+> [**← Part 4: Migrating an Existing Drive**](05-migrating-existing-userdata.md) · [**Guide Home**](../README.md) · [**🎯 Bonus: Sinden Lightgun Guide →**](bonus-sinden-lightgun-suite.md)
 
 Use this diagnostic checklist after a fresh build, M.2 install, migration, or Butterfly offline upgrade — plus categorized fixes for common PS5 Batocera and Bonus Sinden Lightgun issues.
 
@@ -89,4 +89,4 @@ ls -la /etc/init.d/S00ps5runexec /etc/init.d/S06ps5firmware /etc/init.d/S07ps5sh
 
 ---
 
-> [**← Part 4: Migrating an Existing Drive**](05-migrating-existing-userdata.md) · [**Guide Home**](../README.md) · [**🎯 Bonus: Sinden Lightgun Guide →**](04-sinden-lightguns-and-crosshairs.md)
+> [**← Part 4: Migrating an Existing Drive**](05-migrating-existing-userdata.md) · [**Guide Home**](../README.md) · [**🎯 Bonus: Sinden Lightgun Guide →**](bonus-sinden-lightgun-suite.md)

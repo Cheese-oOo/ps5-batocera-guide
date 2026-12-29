@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/Linux_Kernel-7.3.3-1E293B?style=for-the-badge&amp;logo=linux&amp;logoColor=white" alt="Linux Kernel 7.3.3" />
   <a href="https://github.com/Cheese-oOo/ps5-batocera-guide/releases/tag/v2.0.0"><img src="https://img.shields.io/badge/Release-v2.0.0-16A34A?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Release v2.0.0" /></a>
   <img src="https://img.shields.io/badge/M.2_NVMe-USB--Free_Boot-7C3AED?style=for-the-badge" alt="M.2 NVMe USB-Free Boot" />
-  <a href="docs/04-sinden-lightguns-and-crosshairs.md"><img src="https://img.shields.io/badge/Bonus_Guide-Sinden_Lightguns-F59E0B?style=for-the-badge" alt="Bonus Guide: Sinden Lightguns" /></a>
+  <a href="docs/bonus-sinden-lightgun-suite.md"><img src="https://img.shields.io/badge/Bonus_Guide-Sinden_Lightguns-F59E0B?style=for-the-badge" alt="Bonus Guide: Sinden Lightguns" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-475569?style=for-the-badge" alt="MIT License" /></a>
 </p>
 
@@ -29,7 +29,7 @@ A structured guide, reproducible patch set, internal M.2 NVMe & zero-PC upgrade 
 | 🚀 **Build & boot PS5 Batocera v45 from scratch** | [**Part 1 — Build & First Boot**](docs/01-build-and-flash.md) |
 | 💾 **Move Batocera onto internal M.2 NVMe (+ USB-free boot)** | [**Part 2 — M.2 NVMe SSD & USB-Free Boot**](docs/02-m2-nvme-install.md) |
 | 🔄 **Update an existing M.2 install without a PC** | [**Part 3 — Upgrading Batocera Butterfly**](docs/03-upgrading-batocera.md) |
-| 🎯 **Add 1 or 2 Sinden Lightguns, crosshairs & recoil** | [**Bonus Guide — Sinden Lightguns, Crosshairs & Recoil**](docs/04-sinden-lightguns-and-crosshairs.md) |
+| 🎯 **Add 1 or 2 Sinden Lightguns, crosshairs & recoil** | [**Bonus Guide — Sinden Lightgun Suite (Optional)**](docs/bonus-sinden-lightgun-suite.md) |
 
 > [!NOTE]
 > **Tested & Verified Reference Build:** `Batocera 45-dev-0692a5b1d1 (2026/12/29)` on PS5 internal M.2 NVMe (`/dev/nvme0n1p1`), Linux `7.3.3` with V4L2/UVC camera modules, USB-free post-boot operation, NXP IW620 Wi-Fi (`mlan0`), zero-PC offline Butterfly OS upgrades, and dual Sinden Lightguns with global crosshairs & per-game recoil.
@@ -48,9 +48,9 @@ A structured guide, reproducible patch set, internal M.2 NVMe & zero-PC upgrade 
 
 ---
 
-## Core Guide — PS5 Batocera Butterfly (Parts 1–5)
+## Guide Chapters — PS5 Batocera Butterfly (Parts 1–5 + Bonus)
 
-Follow these 5 chapters in order for a clean, reliable PS5 M.2 NVMe Batocera v45 installation:
+Follow Parts 1–5 in order for a clean, reliable PS5 M.2 NVMe Batocera v45 setup, then check out the optional Bonus Guide if you play with Sinden Lightguns:
 
 | Part | Guide | What It Covers | Best For |
 |---:|---|---|---|
@@ -59,21 +59,7 @@ Follow these 5 chapters in order for a clean, reliable PS5 M.2 NVMe Batocera v45
 | **3** | [**Upgrading Batocera Butterfly**](docs/03-upgrading-batocera.md) | Engine vs. Trunk mental model and 3-stage zero-PC offline M.2 upgrades via `boot.tar.xz` | Updating Butterfly safely |
 | **4** | [**Migrating an Existing Batocera Drive**](docs/05-migrating-existing-userdata.md) | Copying ROMs, BIOS, saves, themes & scripts from an external `SHARE` drive without breaking PS5 Wi-Fi or audio | Moving an existing library to PS5 |
 | **5** | [**Troubleshooting & Verification**](docs/06-troubleshooting-and-verification.md) | One-paste SSH health check, categorized symptom-to-fix tables, and log locations | Verifying installs or fixing issues |
-
----
-
-## 🎯 Bonus Guide — Sinden Lightgun Suite (Optional)
-
-> [!TIP]
-> **Using a DualSense or standard controller?** You can skip this bonus section completely — the Core Guide above already configures DualSense hotkeys and full gamepad support.
-> **Own 1 or 2 Sinden Lightguns?** This bonus suite turns PS5 Batocera v45 into a plug-and-play lightgun setup with kernel `7.3.3` camera tracking, fixed off-screen side buttons, always-on crosshairs across 30+ emulators, and automatic per-game solenoid recoil.
-
-| Resource | Scope | Link |
-|---|---|---|
-| **Main Bonus Guide** | 4 PS5 Sinden fixes, dual-gun camera checks, global crosshairs & setup | [**Sinden Lightguns, Crosshairs & Per-Game Recoil**](docs/04-sinden-lightguns-and-crosshairs.md) |
-| **Button & Chord Cheatsheet** | Visual button map, off-screen codes & safe P1/P2 hold shortcuts | [`sinden-extras/SINDEN_CHEATSHEET.md`](sinden-extras/SINDEN_CHEATSHEET.md) |
-| **Automatic Per-Game Recoil** | `gameStart` / `gameStop` hook for Single Shot vs. Machine Gun vs. Off | [`sinden-extras/recoil/README.md`](sinden-extras/recoil/README.md) |
-| **Sinden Extras Folder** | `install_uvc_modules.sh`, `enable_all_crosshairs.sh`, `.keys` & configs | [`sinden-extras/`](sinden-extras/) |
+| **Bonus** | [**🎯 Sinden Lightgun Suite (Optional)**](docs/bonus-sinden-lightgun-suite.md) | 4 PS5 UVC/Mono fixes, dual-gun setup, always-on crosshairs, button cheatsheet & automatic per-game recoil | Optional add-on for 1–2 Sinden Lightguns |
 
 ---
 

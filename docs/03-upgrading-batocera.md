@@ -161,7 +161,7 @@ df -h / /userdata                           # Both on /dev/nvme0n1p1; all ROMs/s
 lsmod | grep -E 'moal|uvcvideo|uinput'      # Wi-Fi, Sinden camera, and uinput loaded
 ```
 
-If you use the [**Bonus Sinden Lightgun Suite**](04-sinden-lightguns-and-crosshairs.md), also verify your guns came straight back:
+If you use the [**Bonus Sinden Lightgun Suite**](bonus-sinden-lightgun-suite.md), also verify your guns came straight back:
 
 ```sh
 batocera-guns                               # needs cross: True & needs borders: True

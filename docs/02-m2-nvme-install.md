@@ -85,7 +85,9 @@ Or simply reboot your PS5 with the boot USB plugged in.
 
 ```sh
 df -h / /userdata
-findmnt -no SOURCE,TARGET / /boot /userdata
+for m in / /boot /userdata; do
+    findmnt -no SOURCE,TARGET "$m" 2>/dev/null || echo "(local dir on /) $m"
+done
 ```
 
 Expected output:

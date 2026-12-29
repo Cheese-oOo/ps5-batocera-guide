@@ -14,7 +14,9 @@ cat /usr/share/batocera/batocera.version
 uname -r
 
 echo "=== Mounts & Disk Usage ==="
-findmnt -no SOURCE,FSTYPE,TARGET,OPTIONS / /boot /userdata /run
+for m in / /boot /userdata /run; do
+    findmnt -no SOURCE,FSTYPE,TARGET,OPTIONS "$m" 2>/dev/null || echo "(local dir on /) $m"
+done
 df -h / /userdata
 
 echo "=== PS5 Drivers (Wi-Fi, UVC, uinput) ==="

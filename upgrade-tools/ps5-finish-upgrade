@@ -1,0 +1,128 @@
+#!/bin/bash
+set -euo pipefail
+
+# Stage 3 of the Zero-PC Offline PS5 Batocera Butterfly M.2 Upgrade.
+# Run while booted from the PS5 Boot USB stick (/dev/sd*).
+# Swaps the staged rootfs onto /dev/nvme0n1p1 while strictly preserving
+# /batocera (/userdata), /boot, and /lost+found, then switches /boot back to M.2.
+
+NVME_PART="/dev/nvme0n1p1"
+M2_MNT="/mnt/m2-upgrade"
+KEEP_STAGING=0
+
+usage() {
+    echo "Usage: $(basename "$0") [--keep-staging]"
+    echo "  --keep-staging  Keep /userdata/system/ps5-upgrade after swap completes"
+    exit 1
+}
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --keep-staging) KEEP_STAGING=1; shift ;;
+        -h|--help)      usage ;;
+        *) echo "Unknown option: $1" >&2; usage ;;
+    esac
+done
+
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Error: run as root." >&2
+    exit 1
+fi
+
+ROOT_SRC=$(findmnt -no SOURCE / 2>/dev/null || true)
+case "$ROOT_SRC" in
+    /dev/nvme*)
+        echo "Error: currently booted from M.2 ($ROOT_SRC)!" >&2
+        echo "Stage 3 MUST be run while booted from your PS5 Boot USB stick." >&2
+        exit 1
+        ;;
+esac
+
+if [ ! -b "$NVME_PART" ]; then
+    echo "Error: $NVME_PART not found." >&2
+    exit 1
+fi
+
+cleanup() {
+    set +e
+    if mountpoint -q "$M2_MNT" 2>/dev/null; then
+        umount "$M2_MNT" 2>/dev/null || umount -l "$M2_MNT" 2>/dev/null || true
+    fi
+    rmdir "$M2_MNT" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+mkdir -p "$M2_MNT"
+mount "$NVME_PART" "$M2_MNT"
+
+STAGING_DIR="$M2_MNT/batocera/system/ps5-upgrade"
+NEWROOT="$STAGING_DIR/newroot"
+
+if [ ! -f "$NEWROOT/usr/share/batocera/batocera.version" ] || \
+   [ ! -f "$NEWROOT/etc/fstab" ] || \
+   [ ! -d "$NEWROOT/usr/bin" ] || \
+   [ ! -d "$NEWROOT/lib/modules" ]; then
+    echo "Error: valid staged rootfs not found at $NEWROOT." >&2
+    exit 1
+fi
+
+OLD_VER=$(cat "$M2_MNT/usr/share/batocera/batocera.version" 2>/dev/null || echo "unknown")
+NEW_VER=$(cat "$NEWROOT/usr/share/batocera/batocera.version")
+
+echo "================================================================"
+echo " PS5 Batocera Butterfly Upgrade — Stage 3 (Offline M.2 Swap)"
+echo "================================================================"
+echo "Running USB root: $ROOT_SRC"
+echo "Target M.2 root:  $NVME_PART"
+echo "Current M.2 OS:   $OLD_VER"
+echo "New M.2 OS:       $NEW_VER"
+echo "Preserved paths:  /batocera (/userdata), /boot, /lost+found"
+echo "================================================================"
+
+echo "=== 1. Syncing staged OS onto M.2 ($NVME_PART) ==="
+rsync -aH --delete \
+    --exclude='/batocera' \
+    --exclude='/boot' \
+    --exclude='/lost+found' \
+    "$NEWROOT/" "$M2_MNT/"
+
+echo "=== 2. Verifying upgraded M.2 rootfs ==="
+test -f "$M2_MNT/usr/share/batocera/batocera.version"
+test -f "$M2_MNT/etc/fstab"
+test -x "$M2_MNT/etc/init.d/S00ps5runexec"
+test -d "$M2_MNT/batocera/system"
+echo "  Verified M.2 version: $(cat "$M2_MNT/usr/share/batocera/batocera.version")"
+
+if [ "$KEEP_STAGING" -eq 0 ]; then
+    echo "=== 3. Removing temporary staging folder ($STAGING_DIR) ==="
+    rm -rf "$STAGING_DIR"
+else
+    echo "=== 3. Keeping temporary staging folder (--keep-staging) ==="
+fi
+
+sync
+umount "$M2_MNT"
+rmdir "$M2_MNT"
+
+echo "=== 4. Switching USB /boot target back to M.2 SSD ==="
+if [ -x /usr/local/sbin/ps5-boot-target ]; then
+    /usr/local/sbin/ps5-boot-target m2
+elif [ -f /boot/cmdline.txt.m2 ] && [ -f /boot/batocera-boot.conf.m2 ]; then
+    mount -o remount,rw /boot 2>/dev/null || true
+    cp /boot/cmdline.txt.m2 /boot/cmdline.txt
+    cp /boot/batocera-boot.conf.m2 /boot/batocera-boot.conf
+    sync
+else
+    echo "WARN: could not automatically restore M.2 boot target — run 'ps5-boot-target m2' manually!" >&2
+fi
+
+echo ""
+echo "================================================================"
+echo " === UPGRADE COMPLETE! ==="
+echo "================================================================"
+echo " Upgraded M.2 OS: $OLD_VER -> $NEW_VER"
+echo " Your /userdata (/batocera) ROMs, BIOS, saves & configs were untouched."
+echo ""
+echo " Next step:"
+echo "   Reboot the PS5 (or run '/usr/local/sbin/m2_exec.sh' to kexec into M.2 now)."
+echo "================================================================"

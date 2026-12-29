@@ -1,0 +1,25 @@
+#!/bin/sh
+# First-boot: create the SHARE partition + fs on USB if missing, so /userdata
+# is a real disk-backed mount instead of the 256 MB tmpfs fallback in S11share.
+# Skips NVMe drives (PS5 M.2 SSD uses m2_init's fixed PS5-safe partition layout).
+set -e
+ROOT_DEV=$(findmnt -no SOURCE /)
+DISK=$(/usr/bin/batocera-part prefix "$ROOT_DEV")
+case "$ROOT_DEV:$DISK" in
+    /dev/nvme*|*:/dev/nvme*) exit 0 ;;
+esac
+SHARE_NUM=$(/usr/bin/batocera-part share_internal_num)
+SHARE_DEV="${DISK}${SHARE_NUM}"
+[ -b "$DISK" ] || exit 0
+# already created on a previous boot?
+if [ -b "$SHARE_DEV" ] && blkid -L SHARE >/dev/null 2>&1; then
+    exit 0
+fi
+echo "ps5-share-init: extending GPT + creating $SHARE_DEV"
+sgdisk -e "$DISK"
+partprobe "$DISK"
+sleep 1
+sgdisk -n "$SHARE_NUM":0:0 -c "$SHARE_NUM":share -t "$SHARE_NUM":8300 "$DISK"
+partprobe "$DISK"
+sleep 1
+mkfs.ext4 -L SHARE -F "$SHARE_DEV"

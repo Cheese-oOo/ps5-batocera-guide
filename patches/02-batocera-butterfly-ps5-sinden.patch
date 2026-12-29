@@ -1,0 +1,346 @@
+diff --git a/distros/batocera/build-rootfs.sh b/distros/batocera/build-rootfs.sh
+index dd76233..ba94682 100755
+--- a/distros/batocera/build-rootfs.sh
++++ b/distros/batocera/build-rootfs.sh
+@@ -65,6 +65,11 @@ echo ">> Using $CACHED ($(du -h "$CACHED" | cut -f1))"
+ echo "=== Batocera: decompress + loop ==="
+ BAT_IMG=/build/batocera-src.img
+ gunzip -c "$CACHED" > "$BAT_IMG"
++BAT_LOOP_PATH=$(losetup -f)
++if [ ! -e "$BAT_LOOP_PATH" ]; then
++    BAT_LOOP_NUM=${BAT_LOOP_PATH#/dev/loop}
++    mknod "$BAT_LOOP_PATH" b 7 "$BAT_LOOP_NUM"
++fi
+ BATLOOP=$(losetup -Pf --show "$BAT_IMG")
+ sleep 1
+ # kpartx fallback in case partition kernel events didn't fire
+@@ -135,11 +140,14 @@ cp "$KSTAGE/boot/vmlinuz-$KVER" "$CHROOT/boot/efi/bzImage"
+ depmod -a -b "$CHROOT" "$KVER" || true
+ # Stage WLAN firmware loader + module autoload (same files the
+ # debian/fedora paths get from /kernel-debs/staging via .deb).
+-for src in usr/local/sbin etc/modules-load.d etc/systemd/system; do
++for src in usr/local/sbin etc/modprobe.d etc/modules-load.d etc/systemd/system; do
+     [ -d "$KSTAGE/$src" ] || continue
+     mkdir -p "$CHROOT/$src"
+     cp -an "$KSTAGE/$src/." "$CHROOT/$src/" || true
+ done
++if [ -f "$CHROOT/etc/modules-load.d/moal" ] && [ ! -f "$CHROOT/etc/modules-load.d/moal.conf" ]; then
++    mv "$CHROOT/etc/modules-load.d/moal" "$CHROOT/etc/modules-load.d/moal.conf"
++fi
+ 
+ echo "=== Batocera: PS5 modprobe quirks ==="
+ mkdir -p "$CHROOT/etc/modprobe.d" "$CHROOT/etc/modules-load.d"
+@@ -194,46 +202,88 @@ INITMODS
+ # Force MODULES=most (curated full driver set, no autodetect).
+ sed -i 's/^MODULES=.*/MODULES=most/' /etc/initramfs-tools/initramfs.conf
+ 
+-mkinitramfs -k "$KVER" -o "$CHROOT/boot/efi/initrd.img"
++mkinitramfs -o "$CHROOT/boot/efi/initrd.img" "$KVER"
+ rm -f "/lib/modules/$KVER"
+ rm -rf "$KSTAGE"
+ 
+-echo "=== Batocera: patch configgen to bind HOTKEY combos on gamepad ==="
+-# Upstream Batocera's libretroControllers.py only sets
+-# input_enable_hotkey_btn — the hotkey "enable" button — and never
+-# binds input_exit_emulator_btn / input_menu_toggle_btn /
+-# input_save_state_btn / input_load_state_btn. The keyboard-side
+-# bindings (escape = exit, f1 = menu) work fine but on a DualSense
+-# there's no way out of a game without sshing in and pkill'ing
+-# retroarch. Patch the function to also bind start/select/L1/R1.
+-PYFILE="$CHROOT/usr/lib/python3.12/site-packages/configgen/generators/libretro/libretroControllers.py"
+-if [ -f "$PYFILE" ]; then
++echo "=== Batocera: patch configgen / batocera_launch_libretro to bind HOTKEY combos on gamepad ==="
++# Upstream Batocera only sets input_enable_hotkey_btn — the hotkey
++# "enable" button — and never binds input_exit_emulator_btn /
++# input_menu_toggle_btn / input_save_state_btn / input_load_state_btn.
++# Patch either legacy configgen (Batocera <=43) or batocera_launch_libretro
++# (Batocera 44/45+).
++EMUPY=$(ls -1 "$CHROOT"/usr/lib/python3.*/site-packages/batocera_launch_libretro/emulator.py 2>/dev/null | head -1 || true)
++PYFILE=$(ls -1 "$CHROOT"/usr/lib/python3.*/site-packages/configgen/generators/libretro/libretroControllers.py 2>/dev/null | head -1 || true)
++if [ -n "$EMUPY" ] && [ -f "$EMUPY" ]; then
++    python3 - "$EMUPY" <<'PYPATCH'
++import re
++import sys
++
++p = sys.argv[1]
++src = open(p).read()
++if 'PS5: map HOTKEY combos to gamepad' in src:
++    print('  skipped (already patched)')
++else:
++    m = re.search(r'^([ \t]*)custom_config\.set\([\'"]input_enable_hotkey_btn[\'"],\s*self\.controllers\[0\]\.inputs\[[\'"]hotkey[\'"]\]\.id\)', src, re.M)
++    if m:
++        indent = m.group(1)
++        extra = (
++            f"\n{indent}# PS5: map HOTKEY combos to gamepad — upstream sets only the\n"
++            f"{indent}# enable button, leaving exit-emulator unbound on gamepad.\n"
++            f"{indent}for batocera_key, retroarch_key in [\n"
++            f"{indent}    ('start', 'input_exit_emulator_btn'),\n"
++            f"{indent}    ('select', 'input_menu_toggle_btn'),\n"
++            f"{indent}    ('pageup', 'input_load_state_btn'),\n"
++            f"{indent}    ('pagedown', 'input_save_state_btn'),\n"
++            f"{indent}]:\n"
++            f"{indent}    if batocera_key in self.controllers[0].inputs:\n"
++            f"{indent}        custom_config.set(retroarch_key, self.controllers[0].inputs[batocera_key].id)"
++        )
++        new_src = src[:m.end()] + extra + src[m.end():]
++        open(p, 'w').write(new_src)
++        print('  patched batocera_launch_libretro/emulator.py')
++    else:
++        print('  skipped (line not found)')
++PYPATCH
++    rm -f "$(dirname "$EMUPY")"/__pycache__/emulator.cpython-*.pyc
++    REL_EMUPY="${EMUPY#"$CHROOT"}"
++    chroot "$CHROOT" /usr/bin/python3 -m py_compile "$REL_EMUPY"
++elif [ -n "$PYFILE" ] && [ -f "$PYFILE" ]; then
+     python3 - "$PYFILE" <<'PYPATCH'
++import re
+ import sys
++
+ p = sys.argv[1]
+ src = open(p).read()
+-old = "        retroconfig.save('input_enable_hotkey_btn', controllers[0].inputs['hotkey'].id)"
+-extra = '''
+-# PS5: map HOTKEY combos to gamepad — upstream sets only the
+-# enable button, leaving exit-emulator unbound on gamepad. Without
+-# this, gamepad users can't exit a retroarch game without sshing
+-# in and pkill'ing retroarch.
+-for batocera_key, retroarch_key in [
+-('start', 'input_exit_emulator_btn'),
+-('select', 'input_menu_toggle_btn'),
+-('pageup', 'input_load_state_btn'),
+-('pagedown', 'input_save_state_btn'),
+-]:
+-if batocera_key in controllers[0].inputs:
+-    retroconfig.save(retroarch_key, controllers[0].inputs[batocera_key].id)'''
+-if old in src and extra not in src:
+-    open(p, 'w').write(src.replace(old, old + extra))
+-    print('  patched libretroControllers.py')
++if 'input_exit_emulator_btn' in src:
++    print('  skipped (already patched)')
+ else:
+-    print('  skipped (line not found or already patched)')
++    m = re.search(r'^([ \t]*)retroconfig\.save\([\'"]input_enable_hotkey_btn[\'"],[^\n]*\)', src, re.M)
++    if m:
++        indent = m.group(1)
++        extra = (
++            f"\n{indent}# PS5: map HOTKEY combos to gamepad — upstream sets only the\n"
++            f"{indent}# enable button, leaving exit-emulator unbound on gamepad. Without\n"
++            f"{indent}# this, gamepad users can't exit a retroarch game without sshing\n"
++            f"{indent}# in and pkill'ing retroarch.\n"
++            f"{indent}for batocera_key, retroarch_key in [\n"
++            f"{indent}    ('start', 'input_exit_emulator_btn'),\n"
++            f"{indent}    ('select', 'input_menu_toggle_btn'),\n"
++            f"{indent}    ('pageup', 'input_load_state_btn'),\n"
++            f"{indent}    ('pagedown', 'input_save_state_btn'),\n"
++            f"{indent}]:\n"
++            f"{indent}    if batocera_key in controllers[0].inputs:\n"
++            f"{indent}        retroconfig.save(retroarch_key, controllers[0].inputs[batocera_key].id)"
++        )
++        new_src = src[:m.end()] + extra + src[m.end():]
++        open(p, 'w').write(new_src)
++        print('  patched libretroControllers.py')
++    else:
++        print('  skipped (line not found)')
+ PYPATCH
++    python3 -m py_compile "$PYFILE"
+ else
+-    echo "  WARN: $PYFILE missing — configgen patch skipped"
++    echo "  WARN: neither batocera_launch_libretro/emulator.py nor libretroControllers.py found — patch skipped"
+ fi
+ 
+ echo "=== Batocera: fstab + users ==="
+@@ -246,13 +296,30 @@ echo "=== Batocera: fstab + users ==="
+ # /userdata, which won't fit Steam / save data / anything.
+ # PS5 loader reads bzImage / cmdline.txt from the FAT32
+ # partition's root regardless of where Linux mounts it.
+-mkdir -p "$CHROOT/boot"
++mkdir -p "$CHROOT/boot" "$CHROOT/boot/efi/boot"
+ cat > "$CHROOT/etc/fstab" <<FSTAB
+-LABEL=$ROOT_LABEL / ext4 defaults 0 1
+-LABEL=$EFI_LABEL  /boot vfat defaults 0 1
+-LABEL=SHARE       /userdata ext4 defaults 0 2
++# Batocera 45 virtual filesystems (required for Xorg/Mesa/SDL2/ES/init scripts)
++proc            /proc          proc     defaults                  0      0
++devpts          /dev/pts       devpts   defaults,gid=5,mode=620   0      0
++tmpfs           /dev/shm       tmpfs    mode=0777                 0      0
++tmpfs           /tmp           tmpfs    mode=1777                 0      0
++tmpfs           /var           tmpfs    mode=1777                 0      0
++tmpfs           /run           tmpfs    mode=1777                 0      0
++tmpfs           /media         tmpfs    mode=1777                 0      0
++sysfs           /sys           sysfs    defaults                  0      0
++LABEL=$ROOT_LABEL /            ext4     defaults                  0      1
++LABEL=$EFI_LABEL  /boot        vfat     defaults                  0      1
+ FSTAB
+ 
++# Stage Batocera boot config files onto the FAT32 boot partition root.
++# Keep autoresize disabled so S02resize does not collide with S07ps5share.
++cat > "$CHROOT/boot/efi/batocera-boot.conf" <<'BOOTCONF'
++sharedevice=INTERNAL
++#autoresize=true
++splash.screen.enabled=0
++BOOTCONF
++printf 'x86_64\n' > "$CHROOT/boot/efi/boot/batocera.board"
++
+ echo "=== Batocera: first-boot SHARE partition creator ==="
+ # Batocera's design splits the disk into:
+ #   sda1 = rootfs (this image, ~15 GB)
+@@ -301,6 +368,159 @@ esac
+ INITSHARE
+ chmod +x "$CHROOT/etc/init.d/S07ps5share"
+ 
++# SysVinit hooks for PS5 WiFi firmware staging and Bluetooth quiet helper
++# (Batocera uses BusyBox SysVinit, not systemd).
++mkdir -p "$CHROOT/etc/init.d"
++cat > "$CHROOT/etc/init.d/S06ps5firmware" <<'INITFW'
++#!/bin/sh
++case "$1" in
++    start|"") [ -x /usr/local/sbin/ps5-stage-firmware ] && (/usr/local/sbin/ps5-stage-firmware >> /tmp/ps5-stage-firmware.log 2>&1 &) || true ;;
++    stop|restart|reload|*) ;;
++esac
++INITFW
++chmod +x "$CHROOT/etc/init.d/S06ps5firmware"
++
++cat > "$CHROOT/etc/init.d/S33ps5bt" <<'INITBT'
++#!/bin/sh
++case "$1" in
++    start|"") [ -x /usr/local/sbin/ps5-bt-quiet ] && (/usr/local/sbin/ps5-bt-quiet >> /tmp/ps5-bt-quiet.log 2>&1 &) || true ;;
++    stop|restart|reload|*) ;;
++esac
++INITBT
++chmod +x "$CHROOT/etc/init.d/S33ps5bt"
++
++# PS5 WiFi driver (moal) exposes mlan0 rather than wlan0 and finishes probing
++# ~12-15s into boot. Patch S08connman to detect mlan0 with a 25s timeout, guard
++# /boot remounts in S65values4boot when /boot lives on /, and add S13ps5wifi so
++# /boot/batocera-boot.conf syncs right after /userdata mounts.
++if [ -f "$CHROOT/etc/init.d/S08connman" ]; then
++    sed -i \
++        -e 's/grep -q "wlan" \/proc\/net\/dev/grep -qE "(wlan|mlan)" \/proc\/net\/dev/' \
++        -e 's/"\$wait_count" -ge 15/"$wait_count" -ge 25/' \
++        -e 's/not detected after 15s/not detected after 25s/' \
++        "$CHROOT/etc/init.d/S08connman"
++fi
++if [ -f "$CHROOT/etc/init.d/S65values4boot" ]; then
++    sed -i \
++        -e 's/^[[:space:]]*mount -o remount,rw \/boot$/    grep -q " \/boot " \/proc\/mounts \&\& mount -o remount,rw \/boot/' \
++        -e 's/^[[:space:]]*mount -o remount,ro \/boot$/    grep -q " \/boot " \/proc\/mounts \&\& mount -o remount,ro \/boot/' \
++        "$CHROOT/etc/init.d/S65values4boot"
++fi
++cat > "$CHROOT/etc/init.d/S13ps5wifi" <<'INITWIFI'
++#!/bin/sh
++case "$1" in
++    start|"")
++        [ -f /userdata/system/batocera.conf ] || exit 0
++        /etc/init.d/S65values4boot stop >/dev/null 2>&1 || true
++        W_EN=$(/usr/bin/batocera-settings-get -f /userdata/system/batocera.conf wifi.enabled 2>/dev/null || true)
++        if [ "$W_EN" = "1" ] && ! connmanctl state 2>/dev/null | grep -qE 'State = (ready|online)'; then
++            (/etc/init.d/S08connman restart >> /tmp/ps5-wifi-boot.log 2>&1 &)
++        fi
++        ;;
++    stop|restart|reload|*) ;;
++esac
++INITWIFI
++chmod +x "$CHROOT/etc/init.d/S13ps5wifi"
++
++# Fix batocera-storage-manager for PS5 M.2 bind-mounted /userdata and external Batocera SHARE/userdata drives
++if [ -f "$CHROOT/usr/bin/batocera-storage-manager" ]; then
++    python3 - "$CHROOT/usr/bin/batocera-storage-manager" <<'PYSTORAGE'
++import sys
++from pathlib import Path
++
++p = Path(sys.argv[1])
++text = p.read_text(encoding="utf-8")
++
++old_func = r'''is_system_disk() {
++    local parent=$1
++    local boot_src=$(findmnt -n -o SOURCE /boot)
++    local data_src=$(findmnt -n -o SOURCE /userdata)
++    
++    local boot_disk=$(lsblk -no pkname "$boot_src" 2>/dev/null)
++    [ -z "$boot_disk" ] && boot_disk="${boot_src#/dev/}"
++    
++    local data_disk=$(lsblk -no pkname "$data_src" 2>/dev/null)
++    [ -z "$data_disk" ] && data_disk="${data_src#/dev/}"
++    
++    if [[ "$parent" == "$boot_disk" ]] || [[ "$parent" == "$data_disk" ]]; then
++        return 0 # True, is system
++    fi
++    return 1 # False
++}'''
++
++new_func = r'''_disk_from_mount() {
++    local mnt="$1"
++    local src=$(findmnt -n -o SOURCE "$mnt" 2>/dev/null)
++    src="${src%%\[*}"
++    [[ "$src" == /dev/* ]] || return 1
++    local disk=$(lsblk -no pkname "$src" 2>/dev/null | head -n1)
++    [ -z "$disk" ] && disk="${src#/dev/}"
++    printf '%s\n' "$disk"
++}
++
++is_system_disk() {
++    local parent=$1
++    local root_disk=$(_disk_from_mount /)
++    local boot_disk=$(_disk_from_mount /boot)
++    local data_disk=$(_disk_from_mount /userdata)
++
++    if { [ -n "$root_disk" ] && [[ "$parent" == "$root_disk" ]]; } || \
++       { [ -n "$boot_disk" ] && [[ "$parent" == "$boot_disk" ]]; } || \
++       { [ -n "$data_disk" ] && [[ "$parent" == "$data_disk" ]]; }; then
++        return 0 # True, is system
++    fi
++    return 1 # False
++}'''
++
++old_cond = 'if [[ "$combined_test" =~ $android_regex ]]; then'
++new_cond = 'if [[ ! ("$label" == "SHARE" && "$part_label" == "userdata") ]] && [[ "$combined_test" =~ $android_regex ]]; then'
++
++changed = False
++if "_disk_from_mount()" not in text and old_func in text:
++    assert text.count(old_func) == 1, "expected 1 is_system_disk block"
++    text = text.replace(old_func, new_func, 1)
++    changed = True
++if new_cond not in text and old_cond in text:
++    assert text.count(old_cond) == 1, "expected 1 android_regex condition"
++    text = text.replace(old_cond, new_cond, 1)
++    changed = True
++if changed:
++    p.write_text(text, encoding="utf-8")
++PYSTORAGE
++    bash -n "$CHROOT/usr/bin/batocera-storage-manager"
++fi
++
++# Ensure /run is executable (Debian initramfs mounts /run noexec; Sinden copies libCameraInterface.so into /var/run)
++cat > "$CHROOT/etc/init.d/S00ps5runexec" <<'INITRUN'
++#!/bin/sh
++case "$1" in
++    start|"") mount -o remount,exec /run 2>/dev/null || true ;;
++    stop|restart|reload|*) ;;
++esac
++INITRUN
++chmod +x "$CHROOT/etc/init.d/S00ps5runexec"
++
++# Fix Sinden Lightgun libCameraInterface.so permissions and missing libjpeg.so.8 DT_NEEDED linkage
++if [ -f "$CHROOT/usr/share/sinden/libCameraInterface.so" ]; then
++    chmod 0755 "$CHROOT/usr/share/sinden/libCameraInterface.so"
++fi
++if [ -f "$CHROOT/usr/bin/virtual-sindenlightgun-add" ]; then
++    python3 - "$CHROOT/usr/bin/virtual-sindenlightgun-add" <<'PYSINDEN'
++import sys
++from pathlib import Path
++
++p = Path(sys.argv[1])
++text = p.read_text(encoding="utf-8")
++old = "PATH=/bin:/sbin:/usr/bin:/usr/sbin nohup mono-service"
++new = "LD_PRELOAD=/usr/lib/libjpeg.so.8 PATH=/bin:/sbin:/usr/bin:/usr/sbin nohup mono-service"
++
++if new not in text and old in text:
++    assert text.count(old) == 1, f"expected 1 mono-service launch line, got {text.count(old)}"
++    p.write_text(text.replace(old, new, 1), encoding="utf-8")
++PYSINDEN
++    bash -n "$CHROOT/usr/bin/virtual-sindenlightgun-add"
++fi
++
+ # First-boot defaults for /userdata/system/batocera.conf — set
+ # display.empty=1 so every system (PSP, PS1, PS2, PS3, PS4,
+ # Switch, etc) is visible in EmulationStation even before

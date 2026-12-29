@@ -1,0 +1,23 @@
+diff --git a/docker/kernel-builder/build.sh b/docker/kernel-builder/build.sh
+index 5965622..1ee07f9 100644
+--- a/docker/kernel-builder/build.sh
++++ b/docker/kernel-builder/build.sh
+@@ -6,6 +6,18 @@ set -e
+ # Clean host-built tool artifacts that may reference wrong include paths
+ make -C tools/objtool clean 2>/dev/null || true
+ 
++# Ensure V4L2 + UVC camera modules are enabled (required for Sinden Lightgun, webcams, etc.)
++./scripts/config \
++    --module MEDIA_SUPPORT \
++    --enable MEDIA_SUPPORT_FILTER \
++    --disable MEDIA_SUBDRV_AUTOSELECT \
++    --enable MEDIA_CAMERA_SUPPORT \
++    --enable MEDIA_USB_SUPPORT \
++    --enable MEDIA_CONTROLLER \
++    --module VIDEO_DEV \
++    --module USB_VIDEO_CLASS \
++    --enable USB_VIDEO_CLASS_INPUT_EVDEV
++
+ make olddefconfig
+ make -j"$(nproc)" bzImage modules
+ 

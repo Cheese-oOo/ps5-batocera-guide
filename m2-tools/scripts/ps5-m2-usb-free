@@ -1,0 +1,139 @@
+#!/bin/sh
+set -eu
+
+# Convert an existing PS5 Batocera M.2 install to USB-free post-boot mode:
+# stages batocera-boot.conf + boot/batocera.board + /boot/lib onto M.2 /boot
+# and removes LABEL=boot from M.2 /etc/fstab so the USB stick can be safely
+# unplugged once EmulationStation finishes loading.
+
+NVME_PART="/dev/nvme0n1p1"
+M2_MNT=""
+USB_BOOT_MNT=""
+
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Error: run as root." >&2
+    exit 1
+fi
+
+if [ ! -b "$NVME_PART" ]; then
+    echo "Error: $NVME_PART not found. Run ps5-m2-install first." >&2
+    exit 1
+fi
+
+M2_UUID=$(blkid -s UUID -o value "$NVME_PART" || true)
+if [ -z "$M2_UUID" ]; then
+    echo "Error: failed to read UUID of $NVME_PART." >&2
+    exit 1
+fi
+
+cleanup() {
+    set +e
+    if [ -n "$USB_BOOT_MNT" ] && mountpoint -q "$USB_BOOT_MNT" 2>/dev/null; then
+        umount "$USB_BOOT_MNT" 2>/dev/null || true
+    fi
+    [ -n "$USB_BOOT_MNT" ] && rmdir "$USB_BOOT_MNT" 2>/dev/null || true
+    if [ -n "$M2_MNT" ] && mountpoint -q "$M2_MNT" 2>/dev/null; then
+        umount "$M2_MNT" 2>/dev/null || true
+    fi
+    [ -n "$M2_MNT" ] && rmdir "$M2_MNT" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+ROOT_SRC=$(findmnt -no SOURCE / 2>/dev/null || true)
+BOOT_SRC=$(findmnt -no SOURCE /boot 2>/dev/null || true)
+
+# Locate the USB FAT32 boot source (either currently mounted at /boot, or mount by LABEL=boot)
+USB_BOOT_DIR=""
+if [ -n "$BOOT_SRC" ] && [ -f /boot/bzImage ]; then
+    USB_BOOT_DIR="/boot"
+else
+    BOOT_DEV=$(blkid -L boot 2>/dev/null || true)
+    if [ -n "$BOOT_DEV" ] && [ -b "$BOOT_DEV" ]; then
+        USB_BOOT_MNT="/tmp/ps5-usb-boot.$$"
+        mkdir -p "$USB_BOOT_MNT"
+        mount -o ro "$BOOT_DEV" "$USB_BOOT_MNT"
+        USB_BOOT_DIR="$USB_BOOT_MNT"
+    fi
+fi
+
+# Determine M.2 rootfs path (live / if booted on M.2, or mount /dev/nvme0n1p1)
+case "$ROOT_SRC" in
+    /dev/nvme*)
+        # If /boot is currently mounted over M.2's /boot directory, mount /dev/nvme0n1p1
+        # separately so we write underneath the mountpoint onto M.2's /boot directory.
+        if [ -n "$BOOT_SRC" ]; then
+            M2_MNT="/tmp/ps5-m2-root.$$"
+            mkdir -p "$M2_MNT"
+            mount "$NVME_PART" "$M2_MNT"
+            TARGET_ROOT="$M2_MNT"
+        else
+            TARGET_ROOT=""
+        fi
+        ;;
+    *)
+        M2_MNT="/tmp/ps5-m2-root.$$"
+        mkdir -p "$M2_MNT"
+        mount "$NVME_PART" "$M2_MNT"
+        TARGET_ROOT="$M2_MNT"
+        ;;
+esac
+
+echo "=== 1. Staging /boot config directly onto M.2 ($NVME_PART) ==="
+mkdir -p "$TARGET_ROOT/boot/boot"
+
+if [ -n "$USB_BOOT_DIR" ] && [ -f "$USB_BOOT_DIR/batocera-boot.conf.m2" ]; then
+    cp "$USB_BOOT_DIR/batocera-boot.conf.m2" "$TARGET_ROOT/boot/batocera-boot.conf"
+elif [ -n "$USB_BOOT_DIR" ] && [ -f "$USB_BOOT_DIR/batocera-boot.conf" ]; then
+    grep -vE '^[[:space:]]*sharedevice=' "$USB_BOOT_DIR/batocera-boot.conf" > "$TARGET_ROOT/boot/batocera-boot.conf.tmp" || true
+    printf 'sharedevice=DEV %s\n' "$M2_UUID" >> "$TARGET_ROOT/boot/batocera-boot.conf.tmp"
+    mv "$TARGET_ROOT/boot/batocera-boot.conf.tmp" "$TARGET_ROOT/boot/batocera-boot.conf"
+elif [ -f "$TARGET_ROOT/boot/batocera-boot.conf" ]; then
+    grep -vE '^[[:space:]]*sharedevice=' "$TARGET_ROOT/boot/batocera-boot.conf" > "$TARGET_ROOT/boot/batocera-boot.conf.tmp" || true
+    printf 'sharedevice=DEV %s\n' "$M2_UUID" >> "$TARGET_ROOT/boot/batocera-boot.conf.tmp"
+    mv "$TARGET_ROOT/boot/batocera-boot.conf.tmp" "$TARGET_ROOT/boot/batocera-boot.conf"
+else
+    cat > "$TARGET_ROOT/boot/batocera-boot.conf" <<BOOTCONF
+#autoresize=true
+splash.screen.enabled=1
+sharedevice=DEV $M2_UUID
+BOOTCONF
+fi
+
+if [ -n "$USB_BOOT_DIR" ] && [ -f "$USB_BOOT_DIR/boot/batocera.board" ]; then
+    cp "$USB_BOOT_DIR/boot/batocera.board" "$TARGET_ROOT/boot/boot/batocera.board"
+else
+    printf 'x86_64\n' > "$TARGET_ROOT/boot/boot/batocera.board"
+fi
+
+if [ -n "$USB_BOOT_DIR" ] && [ -d "$USB_BOOT_DIR/lib" ]; then
+    cp -a "$USB_BOOT_DIR/lib" "$TARGET_ROOT/boot/"
+fi
+
+echo "=== 2. Removing LABEL=boot mount from M.2 /etc/fstab ==="
+if [ ! -f "$TARGET_ROOT/etc/fstab" ]; then
+    echo "Error: $TARGET_ROOT/etc/fstab not found!" >&2
+    exit 1
+fi
+cp -p "$TARGET_ROOT/etc/fstab" "$TARGET_ROOT/etc/fstab.pre-usbfree.bak"
+grep -vE '^LABEL=boot[[:space:]]' "$TARGET_ROOT/etc/fstab" > "$TARGET_ROOT/etc/fstab.tmp"
+mv "$TARGET_ROOT/etc/fstab.tmp" "$TARGET_ROOT/etc/fstab"
+
+echo "=== 3. Ensuring S65values4boot guards /boot remounts ==="
+if [ -f "$TARGET_ROOT/etc/init.d/S65values4boot" ]; then
+    sed -i \
+        -e 's/^[[:space:]]*mount -o remount,rw \/boot$/    grep -q " \/boot " \/proc\/mounts \&\& mount -o remount,rw \/boot/' \
+        -e 's/^[[:space:]]*mount -o remount,ro \/boot$/    grep -q " \/boot " \/proc\/mounts \&\& mount -o remount,ro \/boot/' \
+        "$TARGET_ROOT/etc/init.d/S65values4boot"
+fi
+
+sync
+echo ""
+echo "=== Updated M.2 /etc/fstab ==="
+cat "$TARGET_ROOT/etc/fstab"
+echo ""
+echo "=== Staged M.2 /boot/batocera-boot.conf (sharedevice) ==="
+grep -E '^(sharedevice|#?autoresize|splash\.screen\.enabled)=' "$TARGET_ROOT/boot/batocera-boot.conf" || true
+echo ""
+echo "USB-free post-boot enabled!"
+echo "Reboot into M.2 — once EmulationStation loads, you can unplug the USB stick."
+echo "(Keep the USB stick handy for cold boots and offline Butterfly upgrades.)"

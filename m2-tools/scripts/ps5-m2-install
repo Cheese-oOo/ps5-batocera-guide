@@ -1,0 +1,250 @@
+#!/bin/sh
+set -eu
+
+NVME_DISK="/dev/nvme0n1"
+NVME_PART="/dev/nvme0n1p1"
+MNT="/mnt/batocera-m2"
+M2_LABEL="batocera-m2"
+
+AUTO_YES=0
+SKIP_USERDATA=0
+USB_FREE=0
+
+usage() {
+    echo "Usage: $(basename "$0") [--yes] [--skip-userdata] [--usb-free]"
+    echo "  --yes            Skip interactive confirmation prompt"
+    echo "  --skip-userdata  Copy OS only; do not copy /userdata (ROMs/saves/configs)"
+    echo "  --usb-free       Stage /boot config on M.2 and omit USB /boot from M.2 /etc/fstab"
+    echo "                   so the USB stick can be unplugged once Batocera finishes booting"
+    exit 1
+}
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --yes)           AUTO_YES=1; shift ;;
+        --skip-userdata) SKIP_USERDATA=1; shift ;;
+        --usb-free)      USB_FREE=1; shift ;;
+        -h|--help)       usage ;;
+        *) echo "Unknown option: $1" >&2; usage ;;
+    esac
+done
+
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Error: run as root." >&2
+    exit 1
+fi
+
+if [ ! -b "$NVME_DISK" ]; then
+    echo "Error: $NVME_DISK not found." >&2
+    echo "Make sure your PS5 M.2 SSD is installed and visible under PS5 Linux." >&2
+    exit 1
+fi
+
+ROOT_SRC=$(findmnt -no SOURCE / 2>/dev/null || true)
+case "$ROOT_SRC" in
+    /dev/nvme*)
+        echo "Error: currently booted from $ROOT_SRC (already running on NVMe M.2!)." >&2
+        echo "Boot from USB first before running ps5-m2-install." >&2
+        exit 1
+        ;;
+esac
+
+if [ ! -f /boot/bzImage ] || [ ! -f /boot/initrd.img ] || [ ! -f /boot/cmdline.txt ]; then
+    echo "Error: /boot is missing bzImage, initrd.img, or cmdline.txt." >&2
+    echo "Current /boot mount: $(findmnt -no SOURCE /boot 2>/dev/null || echo 'not mounted')" >&2
+    exit 1
+fi
+
+for cmd in m2_init mkfs.ext4 rsync partprobe blkid; do
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+        echo "Error: required command '$cmd' not found in PATH ($PATH)." >&2
+        echo "Run install-tools.sh first." >&2
+        exit 1
+    fi
+done
+
+echo "================================================================"
+echo " PS5 Batocera M.2 SSD Installer"
+echo "================================================================"
+echo "Current root (/): $ROOT_SRC"
+echo "Target M.2 disk:  $NVME_DISK"
+echo "USB-free mode:    $([ "$USB_FREE" -eq 1 ] && echo 'YES (unplug USB after boot)' || echo 'NO (standard USB /boot mount)')"
+echo ""
+lsblk -o NAME,SIZE,TYPE,FSTYPE,LABEL,MOUNTPOINT "$NVME_DISK" || true
+echo ""
+echo "WARNING: ALL DATA ON $NVME_DISK WILL BE PERMANENTLY ERASED!"
+echo "         (Any PS5 games or files stored on the M.2 SSD will be wiped.)"
+echo ""
+
+if [ "$AUTO_YES" -ne 1 ]; then
+    printf "Type YES (in uppercase) to wipe %s and install Batocera: " "$NVME_DISK"
+    read -r CONFIRM
+    if [ "$CONFIRM" != "YES" ]; then
+        echo "Aborted. No changes were made."
+        exit 1
+    fi
+fi
+
+cleanup() {
+    set +e
+    if mountpoint -q "$MNT" 2>/dev/null; then
+        umount "$MNT" 2>/dev/null || umount -l "$MNT" 2>/dev/null || true
+    fi
+    rmdir "$MNT" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+echo "=== 1. Unmounting any active $NVME_DISK partitions ==="
+for p in "${NVME_DISK}"p*; do
+    [ -e "$p" ] || continue
+    if mountpoint -q "$p" 2>/dev/null || grep -q "^${p} " /proc/mounts; then
+        umount "$p" 2>/dev/null || umount -l "$p" 2>/dev/null || true
+    fi
+done
+
+echo "=== 2. Initializing PS5-safe GPT layout on $NVME_DISK (m2_init) ==="
+m2_init
+partprobe "$NVME_DISK" 2>/dev/null || true
+sleep 2
+if [ ! -b "$NVME_PART" ]; then
+    blockdev --rereadpt "$NVME_DISK" 2>/dev/null || true
+    sleep 2
+fi
+if [ ! -b "$NVME_PART" ]; then
+    echo "Error: $NVME_PART did not appear after m2_init." >&2
+    exit 1
+fi
+
+echo "=== 3. Formatting $NVME_PART as ext4 (LABEL=$M2_LABEL) ==="
+mkfs.ext4 -F -L "$M2_LABEL" "$NVME_PART"
+M2_UUID=$(blkid -s UUID -o value "$NVME_PART")
+if [ -z "$M2_UUID" ]; then
+    echo "Error: failed to read UUID of $NVME_PART." >&2
+    exit 1
+fi
+echo "M.2 partition UUID: $M2_UUID"
+
+echo "=== 4. Copying Batocera root filesystem to M.2 SSD ==="
+mkdir -p "$MNT"
+mount "$NVME_PART" "$MNT"
+
+rsync -aHAXx --numeric-ids --info=progress2 \
+    --exclude='/dev/*' \
+    --exclude='/proc/*' \
+    --exclude='/sys/*' \
+    --exclude='/tmp/*' \
+    --exclude='/run/*' \
+    --exclude='/var/*' \
+    --exclude='/media/*' \
+    --exclude='/mnt/*' \
+    --exclude='/boot/*' \
+    --exclude='/userdata/*' \
+    --exclude='/lost+found' \
+    / "$MNT/"
+
+echo "=== 5. Creating mountpoints and Batocera 45 /etc/fstab on M.2 ==="
+mkdir -p "$MNT/dev" "$MNT/dev/pts" "$MNT/dev/shm" "$MNT/proc" "$MNT/sys" \
+         "$MNT/tmp" "$MNT/run" "$MNT/var" "$MNT/media" "$MNT/mnt" \
+         "$MNT/boot" "$MNT/userdata" "$MNT/batocera" "$MNT/usr/local/sbin"
+chmod 1777 "$MNT/tmp" "$MNT/var" "$MNT/run" "$MNT/media" || true
+chmod 0777 "$MNT/dev/shm" || true
+
+cat > "$MNT/etc/fstab" <<FSTAB
+# Batocera 45 virtual filesystems (required for Xorg/Mesa/SDL2/ES/init scripts)
+proc            /proc          proc     defaults                  0      0
+devpts          /dev/pts       devpts   defaults,gid=5,mode=620   0      0
+tmpfs           /dev/shm       tmpfs    mode=0777                 0      0
+tmpfs           /tmp           tmpfs    mode=1777                 0      0
+tmpfs           /var           tmpfs    mode=1777                 0      0
+tmpfs           /run           tmpfs    mode=1777                 0      0
+tmpfs           /media         tmpfs    mode=1777                 0      0
+sysfs           /sys           sysfs    defaults                  0      0
+LABEL=$M2_LABEL /              ext4     defaults                  0      1
+FSTAB
+
+if [ "$USB_FREE" -eq 0 ]; then
+    printf 'LABEL=boot      /boot          vfat     defaults                  0      1\n' >> "$MNT/etc/fstab"
+fi
+
+# Ensure M.2 rootfs has all PS5 M.2 tools + NVMe-safe ps5-share-init
+for f in m2_init ps5_control kexec ps5-m2-install ps5-m2-usb-free m2_exec.sh ps5-boot-target ps5-share-init; do
+    if [ -x "/usr/local/sbin/$f" ]; then
+        cp -a "/usr/local/sbin/$f" "$MNT/usr/local/sbin/$f"
+    fi
+done
+
+if [ "$SKIP_USERDATA" -eq 0 ] && [ -d /userdata ]; then
+    echo "=== 6. Copying /userdata (configs, BIOS, saves, ROMs) to M.2 /batocera ==="
+    rsync -a --info=progress2 --exclude='lost+found' /userdata/ "$MNT/batocera/"
+else
+    echo "=== 6. Skipping /userdata copy (--skip-userdata); Batocera will populate on boot ==="
+fi
+
+echo "=== 7. Configuring /boot for M.2 SSD boot ==="
+mount -o remount,rw /boot 2>/dev/null || true
+
+[ -f /boot/cmdline.txt.usb ] || cp /boot/cmdline.txt /boot/cmdline.txt.usb
+if [ ! -f /boot/batocera-boot.conf.usb ]; then
+    if [ -f /boot/batocera-boot.conf ]; then
+        cp /boot/batocera-boot.conf /boot/batocera-boot.conf.usb
+    else
+        cat > /boot/batocera-boot.conf.usb <<'USBCONF'
+sharedevice=INTERNAL
+#autoresize=true
+splash.screen.enabled=0
+USBCONF
+    fi
+fi
+
+sed "s|root=[^ ]*|root=LABEL=$M2_LABEL|g" /boot/cmdline.txt.usb > /boot/cmdline.txt.m2
+cp /boot/cmdline.txt.m2 /boot/cmdline.txt
+
+grep -vE '^[[:space:]]*sharedevice=' /boot/batocera-boot.conf.usb > /tmp/batocera-boot.conf.m2.tmp || true
+printf 'sharedevice=DEV %s\n' "$M2_UUID" >> /tmp/batocera-boot.conf.m2.tmp
+if ! grep -qE '^[[:space:]]*#?autoresize=' /tmp/batocera-boot.conf.m2.tmp; then
+    printf '#autoresize=true\n' >> /tmp/batocera-boot.conf.m2.tmp
+fi
+mv /tmp/batocera-boot.conf.m2.tmp /boot/batocera-boot.conf.m2
+cp /boot/batocera-boot.conf.m2 /boot/batocera-boot.conf
+
+if [ "$USB_FREE" -eq 1 ]; then
+    echo "=== 8. Staging /boot config on M.2 for USB-free post-boot ==="
+    mkdir -p "$MNT/boot/boot"
+    cp /boot/batocera-boot.conf.m2 "$MNT/boot/batocera-boot.conf"
+    if [ -f /boot/boot/batocera.board ]; then
+        cp /boot/boot/batocera.board "$MNT/boot/boot/batocera.board"
+    else
+        printf 'x86_64\n' > "$MNT/boot/boot/batocera.board"
+    fi
+    if [ -d /boot/lib ]; then
+        cp -a /boot/lib "$MNT/boot/"
+    fi
+    if [ -f "$MNT/etc/init.d/S65values4boot" ]; then
+        sed -i \
+            -e 's/^[[:space:]]*mount -o remount,rw \/boot$/    grep -q " \/boot " \/proc\/mounts \&\& mount -o remount,rw \/boot/' \
+            -e 's/^[[:space:]]*mount -o remount,ro \/boot$/    grep -q " \/boot " \/proc\/mounts \&\& mount -o remount,ro \/boot/' \
+            "$MNT/etc/init.d/S65values4boot"
+    fi
+fi
+
+sync
+umount "$MNT"
+rmdir "$MNT" 2>/dev/null || true
+
+echo ""
+echo "================================================================"
+echo " M.2 Installation Complete!"
+echo "================================================================"
+echo " M.2 Partition:  $NVME_PART (LABEL=$M2_LABEL, UUID=$M2_UUID)"
+echo " Boot Cmdline:   $(cat /boot/cmdline.txt)"
+echo " Share Device:   sharedevice=DEV $M2_UUID"
+if [ "$USB_FREE" -eq 1 ]; then
+    echo " USB-Free Mode:  ENABLED (you may unplug USB once Batocera finishes booting)"
+else
+    echo " USB-Free Mode:  OFF (run 'ps5-m2-usb-free' anytime to enable)"
+fi
+echo ""
+echo " Next steps:"
+echo "   - Reboot PS5 (USB plugged in for cold boot), OR run '/usr/local/sbin/m2_exec.sh'"
+echo "   - Switch back to USB anytime with: /usr/local/sbin/ps5-boot-target usb"
+echo "================================================================"

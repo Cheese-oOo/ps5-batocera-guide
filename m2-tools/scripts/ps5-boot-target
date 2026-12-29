@@ -1,0 +1,139 @@
+#!/bin/sh
+set -eu
+
+usage() {
+    echo "Usage: $(basename "$0") <status|m2|usb>"
+    echo "  status  Show current root device, /userdata mount, and USB /boot target"
+    echo "  m2      Set USB /boot/cmdline.txt and batocera-boot.conf to boot M.2 SSD"
+    echo "  usb     Restore USB /boot/cmdline.txt and batocera-boot.conf to boot USB"
+    exit 1
+}
+
+if [ $# -ne 1 ]; then
+    usage
+fi
+
+CMD="$1"
+TMP_BOOT=""
+BOOT_DIR=""
+
+cleanup() {
+    set +e
+    if [ -n "$TMP_BOOT" ] && mountpoint -q "$TMP_BOOT" 2>/dev/null; then
+        umount "$TMP_BOOT" 2>/dev/null || true
+    fi
+    [ -n "$TMP_BOOT" ] && rmdir "$TMP_BOOT" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+resolve_usb_boot() {
+    NEED_RW="$1"
+    BOOT_MNT_SRC=$(findmnt -no SOURCE /boot 2>/dev/null || true)
+    if [ -n "$BOOT_MNT_SRC" ] && [ -f /boot/bzImage ]; then
+        if [ "$NEED_RW" = "1" ]; then
+            mount -o remount,rw /boot 2>/dev/null || true
+        fi
+        BOOT_DIR="/boot"
+        return 0
+    fi
+
+    # USB-free post-boot mode: /boot is a directory on M.2, so locate USB LABEL=boot
+    BOOT_DEV=$(blkid -L boot 2>/dev/null || true)
+    if [ -z "$BOOT_DEV" ] || [ ! -b "$BOOT_DEV" ]; then
+        BOOT_DIR=""
+        return 1
+    fi
+
+    TMP_BOOT="/tmp/ps5-boot-target.$$"
+    mkdir -p "$TMP_BOOT"
+    if [ "$NEED_RW" = "1" ]; then
+        mount -o rw "$BOOT_DEV" "$TMP_BOOT"
+    else
+        mount -o ro "$BOOT_DEV" "$TMP_BOOT"
+    fi
+    BOOT_DIR="$TMP_BOOT"
+    return 0
+}
+
+case "$CMD" in
+    status)
+        echo "=== Active Mounts ==="
+        echo "Root (/):        $(findmnt -no SOURCE / 2>/dev/null || echo unknown)"
+        BOOT_LIVE=$(findmnt -no SOURCE /boot 2>/dev/null || true)
+        if [ -n "$BOOT_LIVE" ]; then
+            echo "Boot (/boot):    $BOOT_LIVE"
+        else
+            echo "Boot (/boot):    (local directory on / — USB-free post-boot mode)"
+        fi
+        echo "Userdata:        $(findmnt -no SOURCE /userdata 2>/dev/null || echo unknown)"
+        echo ""
+
+        if resolve_usb_boot 0; then
+            echo "=== USB /boot ($BOOT_DIR) cmdline.txt ==="
+            if [ -f "$BOOT_DIR/cmdline.txt" ]; then
+                cat "$BOOT_DIR/cmdline.txt"
+            else
+                echo "(missing)"
+            fi
+            echo ""
+            echo "=== USB /boot batocera-boot.conf ==="
+            if [ -f "$BOOT_DIR/batocera-boot.conf" ]; then
+                grep -E '^(sharedevice|autoresize|splash\.screen\.enabled|#autoresize)=' "$BOOT_DIR/batocera-boot.conf" || echo "(not set)"
+            else
+                echo "(missing)"
+            fi
+            echo ""
+            echo "=== Saved Backups on USB /boot ==="
+            ls -1 "$BOOT_DIR"/cmdline.txt* "$BOOT_DIR"/batocera-boot.conf* 2>/dev/null || true
+        else
+            echo "=== USB Boot Stick Not Plugged In ==="
+            echo "(Plug in your FAT32 LABEL=boot USB stick to inspect or switch boot target.)"
+            if [ -f /boot/batocera-boot.conf ]; then
+                echo ""
+                echo "=== Local M.2 /boot/batocera-boot.conf ==="
+                grep -E '^(sharedevice|autoresize|splash\.screen\.enabled|#autoresize)=' /boot/batocera-boot.conf || true
+            fi
+        fi
+        ;;
+    m2)
+        if [ "$(id -u)" -ne 0 ]; then
+            echo "Error: run as root." >&2
+            exit 1
+        fi
+        if ! resolve_usb_boot 1; then
+            echo "Error: FAT32 LABEL=boot USB stick not found. Plug in your PS5 boot USB first." >&2
+            exit 1
+        fi
+        if [ ! -f "$BOOT_DIR/cmdline.txt.m2" ] || [ ! -f "$BOOT_DIR/batocera-boot.conf.m2" ]; then
+            echo "Error: $BOOT_DIR/cmdline.txt.m2 or batocera-boot.conf.m2 not found." >&2
+            echo "Run ps5-m2-install first." >&2
+            exit 1
+        fi
+        cp "$BOOT_DIR/cmdline.txt.m2" "$BOOT_DIR/cmdline.txt"
+        cp "$BOOT_DIR/batocera-boot.conf.m2" "$BOOT_DIR/batocera-boot.conf"
+        sync
+        echo "USB boot target switched to M.2 SSD ($BOOT_DIR/cmdline.txt + batocera-boot.conf)."
+        echo "Reboot for this to take effect (or run /usr/local/sbin/m2_exec.sh from USB)."
+        ;;
+    usb)
+        if [ "$(id -u)" -ne 0 ]; then
+            echo "Error: run as root." >&2
+            exit 1
+        fi
+        if ! resolve_usb_boot 1; then
+            echo "Error: FAT32 LABEL=boot USB stick not found. Plug in your PS5 boot USB first." >&2
+            exit 1
+        fi
+        if [ ! -f "$BOOT_DIR/cmdline.txt.usb" ] || [ ! -f "$BOOT_DIR/batocera-boot.conf.usb" ]; then
+            echo "Error: $BOOT_DIR/cmdline.txt.usb or batocera-boot.conf.usb not found." >&2
+            exit 1
+        fi
+        cp "$BOOT_DIR/cmdline.txt.usb" "$BOOT_DIR/cmdline.txt"
+        cp "$BOOT_DIR/batocera-boot.conf.usb" "$BOOT_DIR/batocera-boot.conf"
+        sync
+        echo "USB boot target restored to USB ($BOOT_DIR/cmdline.txt + batocera-boot.conf)."
+        ;;
+    *)
+        usage
+        ;;
+esac

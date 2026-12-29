@@ -1,0 +1,26 @@
+diff --git a/build_image.sh b/build_image.sh
+index 2b8dfb6..7cec692 100755
+--- a/build_image.sh
++++ b/build_image.sh
+@@ -421,6 +421,8 @@ else
+             -e IMG_SIZE="$IMG_SIZE" \
+             -e BOOT_PART_SIZE="$BOOT_PART_SIZE" \
+             -e SKIP_CHROOT="$SKIP_CHROOT" \
++            -e BATOCERA_INDEX_URL="${BATOCERA_INDEX_URL:-}" \
++            -e BATOCERA_URL="${BATOCERA_URL:-}" \
+             "$BUILDER_IMAGE"
+ 
+     IMG_PATH="$OUTPUT_DIR/ps5-${DISTRO}.img"
+diff --git a/distros/batocera/build-rootfs.sh b/distros/batocera/build-rootfs.sh
+index ba94682..325a3fe 100755
+--- a/distros/batocera/build-rootfs.sh
++++ b/distros/batocera/build-rootfs.sh
+@@ -27,7 +27,7 @@ case "$CHROOT" in /) echo "ERROR: refuse to operate on /"; exit 2 ;; esac
+ # and the mirror rotates older builds out. Scrape the index to discover
+ # whatever's there today rather than hardcoding (the previous hardcoded
+ # 43-20260430 went 404 within ~4 weeks).
+-BATOCERA_INDEX_URL="${BATOCERA_INDEX_URL:-https://mirrors.o2switch.fr/batocera/x86_64/stable/last/}"
++BATOCERA_INDEX_URL="${BATOCERA_INDEX_URL:-https://mirrors.o2switch.fr/batocera/x86_64/butterfly/last/}"
+ if [ -z "${BATOCERA_URL:-}" ]; then
+     IMG_NAME=$(wget -qO- "$BATOCERA_INDEX_URL" \
+         | grep -oE 'batocera-x86_64-[0-9.]+-[0-9]+\.img\.gz' \

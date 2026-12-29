@@ -1,0 +1,34 @@
+{
+  "actions_gun1": [
+    {
+      "trigger": ["1", "2"],
+      "type": "key",
+      "hold": 0.8,
+      "target": ["KEY_ESC"],
+      "description": "In-game Escape / Menu (Wine / TeknoParrot / Raw Thrills)"
+    },
+    {
+      "trigger": ["1", "right"],
+      "type": "key",
+      "hold": 0.8,
+      "target": ["KEY_P"],
+      "description": "Pause (Wine / PC games)"
+    }
+  ],
+  "actions_gun2": [
+    {
+      "trigger": ["1", "2"],
+      "type": "key",
+      "hold": 0.8,
+      "target": ["KEY_ESC"],
+      "description": "In-game Escape / Menu (Wine / TeknoParrot / Raw Thrills)"
+    },
+    {
+      "trigger": ["1", "right"],
+      "type": "key",
+      "hold": 0.8,
+      "target": ["KEY_P"],
+      "description": "Pause (Wine / PC games)"
+    }
+  ]
+}

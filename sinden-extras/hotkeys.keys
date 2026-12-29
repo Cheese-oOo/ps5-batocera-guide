@@ -1,0 +1,259 @@
+{
+  "actions_player1": [
+    {
+      "trigger": ["hotkey", "start"],
+      "type": "key",
+      "target": ["KEY_EXIT"],
+      "description": "Exit emulator"
+    },
+    {
+      "trigger": ["hotkey", "a"],
+      "type": "key",
+      "target": ["KEY_CONTEXT_MENU"],
+      "description": "Batocera Control Center"
+    },
+    {
+      "trigger": ["hotkey", "b"],
+      "type": "key",
+      "target": ["KEY_MENU"],
+      "description": "Menu"
+    },
+    {
+      "trigger": ["hotkey", "x"],
+      "type": "key",
+      "target": ["KEY_SEND"],
+      "description": "Restore state"
+    },
+    {
+      "trigger": ["hotkey", "y"],
+      "type": "key",
+      "target": ["KEY_SAVE"],
+      "description": "Save state"
+    },
+    {
+      "trigger": ["hotkey", "up"],
+      "type": "key",
+      "target": ["KEY_PREVIOUS"],
+      "description": "Previous slot"
+    },
+    {
+      "trigger": ["hotkey", "down"],
+      "type": "key",
+      "target": ["KEY_NEXT"],
+      "description": "Next slot"
+    },
+    {
+      "trigger": ["hotkey", "left"],
+      "type": "key",
+      "target": ["KEY_REWIND"],
+      "description": "Rewind"
+    },
+    {
+      "trigger": ["hotkey", "right"],
+      "type": "key",
+      "target": ["KEY_FASTFORWARD"],
+      "description": "Fast forward"
+    },
+    {
+      "trigger": ["hotkey", "pageup"],
+      "type": "key",
+      "target": ["KEY_SYSRQ"],
+      "description": "Screenshot"
+    },
+    {
+      "trigger": ["hotkey", "l3"],
+      "type": "key",
+      "target": ["KEY_VIDEO_NEXT"],
+      "description": "Next disk"
+    },
+    {
+      "trigger": ["hotkey", "l2"],
+      "type": "key",
+      "target": ["KEY_CAMERA_FOCUS"],
+      "description": "Swap screen"
+    },
+    {
+      "trigger": ["hotkey", "r2"],
+      "type": "key",
+      "target": ["KEY_PRESENTATION"],
+      "description": "Toogle screen layout"
+    },
+    {
+      "trigger": ["hotkey", "pagedown"],
+      "type": "key",
+      "target": ["KEY_SUBTITLE"],
+      "description": "Translate"
+    },
+    {
+      "trigger": ["hotkey", "r3"],
+      "type": "key",
+      "target": ["KEY_FRONT"],
+      "description": "Hide bezels"
+    }
+  ],
+  "actions_gun1": [
+    {
+      "trigger": ["1", "middle"],
+      "type": "key",
+      "hold": 1.5,
+      "target": ["KEY_EXIT"],
+      "description": "Exit emulator (Rear-Right Select + Rear-Left Start)"
+    },
+    {
+      "trigger": ["left", "right", "middle"],
+      "type": "key",
+      "hold": 2.0,
+      "target": ["KEY_EXIT"],
+      "description": "Exit emulator (Batocera stock fallback)"
+    },
+    {
+      "trigger": ["1", "2"],
+      "type": "key",
+      "hold": 0.8,
+      "target": ["KEY_MENU"],
+      "description": "Emulator Menu (MAME Tab / RetroArch Quick Menu / PCSX2 / RPCS3 / Flycast)"
+    },
+    {
+      "trigger": ["1", "right"],
+      "type": "key",
+      "hold": 0.8,
+      "target": ["KEY_PAUSE"],
+      "description": "Pause / Resume"
+    },
+    {
+      "trigger": ["1", "left"],
+      "type": "key",
+      "hold": 1.0,
+      "target": ["KEY_CONTEXT_MENU"],
+      "description": "Batocera Control Center"
+    },
+    {
+      "trigger": ["middle", "2"],
+      "type": "key",
+      "hold": 1.0,
+      "target": ["KEY_FRONT"],
+      "description": "Toggle Bezels / Borders"
+    },
+    {
+      "trigger": ["1", "5"],
+      "type": "key",
+      "hold": 0.5,
+      "target": ["KEY_VOLUMEUP"],
+      "description": "Volume Up (+5%)"
+    },
+    {
+      "trigger": ["1", "6"],
+      "type": "key",
+      "hold": 0.5,
+      "target": ["KEY_VOLUMEDOWN"],
+      "description": "Volume Down (-5%)"
+    },
+    {
+      "trigger": ["1", "7"],
+      "type": "key",
+      "hold": 0.5,
+      "target": ["KEY_SEND"],
+      "description": "Restore / Load State"
+    },
+    {
+      "trigger": ["1", "8"],
+      "type": "key",
+      "hold": 0.5,
+      "target": ["KEY_SAVE"],
+      "description": "Save State"
+    },
+    {
+      "trigger": ["middle", "5"],
+      "type": "key",
+      "hold": 0.5,
+      "target": ["KEY_PREVIOUS"],
+      "description": "Previous Save Slot"
+    },
+    {
+      "trigger": ["middle", "6"],
+      "type": "key",
+      "hold": 0.5,
+      "target": ["KEY_NEXT"],
+      "description": "Next Save Slot"
+    },
+    {
+      "trigger": ["middle", "8"],
+      "type": "key",
+      "hold": 0.8,
+      "target": ["KEY_SYSRQ"],
+      "description": "Screenshot"
+    },
+    {
+      "trigger": ["middle", "7"],
+      "type": "key",
+      "hold": 1.0,
+      "target": ["KEY_RESTART"],
+      "description": "Reset Game"
+    }
+  ],
+  "actions_gun2": [
+    {
+      "trigger": ["1", "middle"],
+      "type": "key",
+      "hold": 1.5,
+      "target": ["KEY_EXIT"],
+      "description": "Exit emulator (Rear-Right Select + Rear-Left Start)"
+    },
+    {
+      "trigger": ["left", "right", "middle"],
+      "type": "key",
+      "hold": 2.0,
+      "target": ["KEY_EXIT"],
+      "description": "Exit emulator (Batocera stock fallback)"
+    },
+    {
+      "trigger": ["1", "2"],
+      "type": "key",
+      "hold": 0.8,
+      "target": ["KEY_MENU"],
+      "description": "Emulator Menu"
+    },
+    {
+      "trigger": ["1", "right"],
+      "type": "key",
+      "hold": 0.8,
+      "target": ["KEY_PAUSE"],
+      "description": "Pause / Resume"
+    },
+    {
+      "trigger": ["1", "left"],
+      "type": "key",
+      "hold": 1.0,
+      "target": ["KEY_CONTEXT_MENU"],
+      "description": "Batocera Control Center"
+    },
+    {
+      "trigger": ["middle", "2"],
+      "type": "key",
+      "hold": 1.0,
+      "target": ["KEY_FRONT"],
+      "description": "Toggle Bezels / Borders"
+    },
+    {
+      "trigger": ["1", "5"],
+      "type": "key",
+      "hold": 0.5,
+      "target": ["KEY_VOLUMEUP"],
+      "description": "Volume Up (+5%)"
+    },
+    {
+      "trigger": ["1", "6"],
+      "type": "key",
+      "hold": 0.5,
+      "target": ["KEY_VOLUMEDOWN"],
+      "description": "Volume Down (-5%)"
+    },
+    {
+      "trigger": ["middle", "8"],
+      "type": "key",
+      "hold": 0.8,
+      "target": ["KEY_SYSRQ"],
+      "description": "Screenshot"
+    }
+  ]
+}

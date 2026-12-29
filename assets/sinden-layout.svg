@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" role="img" aria-label="Sinden Lightgun Physical Button Map and Modifier Roles">
+  <defs>
+    <linearGradient id="panelBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1220"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="gunSlide" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="gunGrip" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer card -->
+  <rect x="6" y="6" width="948" height="408" rx="16" fill="url(#panelBg)" stroke="#1E293B" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="480" y="36" text-anchor="middle" fill="#F8FAFC" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="800" letter-spacing="1.2">SINDEN LIGHTGUN — PHYSICAL BUTTON MAP &amp; MODIFIER ROLES</text>
+  <text x="480" y="56" text-anchor="middle" fill="#94A3B8" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5">Off-screen side buttons fixed in LightgunMono.exe.config  ·  Safe P1 &amp; P2 chords via hotkeys.keys</text>
+  <line x1="32" y1="68" x2="928" y2="68" stroke="#1E293B" stroke-width="1.2"/>
+
+  <!-- Center Stylized Lightgun Silhouette (muzzle facing left) -->
+  <g transform="translate(0, 8)">
+    <!-- Trigger guard & trigger -->
+    <path d="M 462 192 L 462 232 Q 462 246 478 246 L 516 246" fill="none" stroke="#475569" stroke-width="6" stroke-linecap="round"/>
+    <path d="M 488 194 Q 496 212 484 230" fill="none" stroke="#F59E0B" stroke-width="7" stroke-linecap="round"/>
+    <!-- Grip -->
+    <path d="M 518 190 L 598 190 L 632 308 Q 636 320 622 322 L 552 322 Q 542 322 539 309 L 514 218 Z" fill="url(#gunGrip)" stroke="#475569" stroke-width="2"/>
+    <!-- Underbarrel Pump Action -->
+    <rect x="372" y="164" width="88" height="28" rx="6" fill="#0F172A" stroke="#38BDF8" stroke-width="1.8"/>
+    <line x1="386" y1="170" x2="386" y2="186" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="2"/>
+    <line x1="398" y1="170" x2="398" y2="186" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="2"/>
+    <line x1="410" y1="170" x2="410" y2="186" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="2"/>
+    <line x1="422" y1="170" x2="422" y2="186" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="2"/>
+    <!-- Lower Frame -->
+    <rect x="444" y="164" width="166" height="32" rx="6" fill="#1E293B" stroke="#475569" stroke-width="2"/>
+    <!-- Upper Slide -->
+    <path d="M 326 116 L 596 116 Q 614 116 614 136 L 614 166 L 326 166 Q 318 166 318 156 L 318 126 Q 318 116 326 116 Z" fill="url(#gunSlide)" stroke="#64748B" stroke-width="2"/>
+    <!-- Top Iron Sights -->
+    <rect x="332" y="108" width="12" height="8" rx="2" fill="#94A3B8"/>
+    <rect x="576" y="108" width="16" height="8" rx="2" fill="#94A3B8"/>
+    <!-- Camera Lens Muzzle -->
+    <rect x="308" y="122" width="14" height="38" rx="3" fill="#0F172A" stroke="#38BDF8" stroke-width="2"/>
+    <circle cx="315" cy="141" r="6" fill="#0284C7" stroke="#E0F2FE" stroke-width="1.5"/>
+
+    <!-- Button Nodes on Gun -->
+    <!-- Front-Right button -->
+    <rect x="494" y="132" width="22" height="12" rx="4" fill="#60A5FA" stroke="#DBEAFE" stroke-width="1.2"/>
+    <!-- Rear-Right button -->
+    <rect x="562" y="132" width="22" height="12" rx="4" fill="#34D399" stroke="#D1FAE5" stroke-width="1.2"/>
+    <!-- Rear-Left button (back side / frame edge) -->
+    <rect x="588" y="172" width="18" height="12" rx="4" fill="#A78BFA" stroke="#EDE9FE" stroke-width="1.2"/>
+    <!-- D-Pad on upper rear grip -->
+    <g transform="translate(604, 224)">
+      <circle cx="0" cy="0" r="15" fill="#0F172A" stroke="#FB7185" stroke-width="1.8"/>
+      <rect x="-3" y="-10" width="6" height="20" rx="1.5" fill="#FB7185"/>
+      <rect x="-10" y="-3" width="20" height="6" rx="1.5" fill="#FB7185"/>
+    </g>
+    <!-- USB / Cable hint at bottom of grip -->
+    <path d="M 590 322 Q 596 340 612 346" fill="none" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+
+    <!-- Leader lines (Left side) -->
+    <!-- Camera Lens -> L1 -->
+    <polyline points="262,118 286,118 286,149 306,149" fill="none" stroke="#38BDF8" stroke-width="1.8"/>
+    <circle cx="306" cy="149" r="3.5" fill="#38BDF8"/>
+    <!-- Pump -> L2 -->
+    <polyline points="262,208 292,208 292,186 370,186" fill="none" stroke="#38BDF8" stroke-width="1.8"/>
+    <circle cx="370" cy="186" r="3.5" fill="#38BDF8"/>
+    <!-- Trigger -> L3 -->
+    <polyline points="262,298 446,298 446,222 482,222" fill="none" stroke="#F59E0B" stroke-width="1.8"/>
+    <circle cx="482" cy="222" r="3.5" fill="#F59E0B"/>
+
+    <!-- Leader lines (Right side, strictly non-crossing) -->
+    <!-- Front-Right -> R1 -->
+    <polyline points="698,105 505,105 505,130" fill="none" stroke="#60A5FA" stroke-width="1.8"/>
+    <circle cx="505" cy="130" r="3.5" fill="#60A5FA"/>
+    <!-- Rear-Right -> R2 -->
+    <polyline points="698,177 648,177 648,144 586,144" fill="none" stroke="#34D399" stroke-width="1.8"/>
+    <circle cx="586" cy="144" r="3.5" fill="#34D399"/>
+    <!-- Rear-Left -> R3 -->
+    <polyline points="698,249 664,249 664,186 608,186" fill="none" stroke="#A78BFA" stroke-width="1.8"/>
+    <circle cx="608" cy="186" r="3.5" fill="#A78BFA"/>
+    <!-- D-Pad -> R4 -->
+    <polyline points="698,321 648,321 648,232 620,232" fill="none" stroke="#FB7185" stroke-width="1.8"/>
+    <circle cx="620" cy="232" r="3.5" fill="#FB7185"/>
+  </g>
+
+  <!-- Left Callout Boxes (x=28, w=234) -->
+  <g font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">
+    <!-- L1: Camera Lens -->
+    <rect x="28" y="84" width="234" height="68" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.4"/>
+    <text x="42" y="109" fill="#38BDF8" font-size="13.5" font-weight="700">Camera Lens (Muzzle)</text>
+    <text x="42" y="131" fill="#CBD5E1" font-size="12">IR Border Sensor  ·  /dev/video*</text>
+
+    <!-- L2: Pump -->
+    <rect x="28" y="172" width="234" height="72" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.4"/>
+    <text x="42" y="197" fill="#38BDF8" font-size="13.5" font-weight="700">Pump / Front-Left</text>
+    <text x="42" y="218" fill="#CBD5E1" font-size="12">Action / Alt Reload  [right]</text>
+    <text x="42" y="234" fill="#94A3B8" font-size="11">MAME BUTTON2 · RA Offscreen</text>
+
+    <!-- L3: Trigger -->
+    <rect x="28" y="264" width="234" height="78" rx="10" fill="#0F172A" stroke="#F59E0B" stroke-width="1.4"/>
+    <text x="42" y="288" fill="#FBBF24" font-size="13.5" font-weight="700">Trigger</text>
+    <text x="42" y="309" fill="#CBD5E1" font-size="12">On-Screen: Fire  [left]</text>
+    <text x="42" y="327" fill="#CBD5E1" font-size="12">Off-Screen: Reload  [right]</text>
+  </g>
+
+  <!-- Right Callout Boxes (x=698, w=234) -->
+  <g font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">
+    <!-- R1: Front-Right -->
+    <rect x="698" y="80" width="234" height="62" rx="10" fill="#0F172A" stroke="#60A5FA" stroke-width="1.4"/>
+    <text x="712" y="103" fill="#60A5FA" font-size="13.5" font-weight="700">Front-Right (Offscreen Fixed)</text>
+    <text x="712" y="124" fill="#CBD5E1" font-size="12">Aux / Sub 1  [2] · Key 10</text>
+
+    <!-- R2: Rear-Right -->
+    <rect x="698" y="152" width="234" height="62" rx="10" fill="#0F172A" stroke="#34D399" stroke-width="1.4"/>
+    <text x="712" y="175" fill="#34D399" font-size="13.5" font-weight="700">Rear-Right (Modifier 1)</text>
+    <text x="712" y="196" fill="#CBD5E1" font-size="12">Coin / Select  [1] · Key 9</text>
+
+    <!-- R3: Rear-Left -->
+    <rect x="698" y="224" width="234" height="62" rx="10" fill="#0F172A" stroke="#A78BFA" stroke-width="1.4"/>
+    <text x="712" y="247" fill="#A78BFA" font-size="13.5" font-weight="700">Rear-Left (Modifier 2)</text>
+    <text x="712" y="268" fill="#CBD5E1" font-size="12">Start  [middle] · Mouse Mid</text>
+
+    <!-- R4: D-Pad -->
+    <rect x="698" y="296" width="234" height="66" rx="10" fill="#0F172A" stroke="#FB7185" stroke-width="1.4"/>
+    <text x="712" y="319" fill="#FB7185" font-size="13.5" font-weight="700">D-Pad (↑ ↓ ← →)  [5–8]</text>
+    <text x="712" y="338" fill="#CBD5E1" font-size="11.5">Hold ← 3–5s: Center Calibrate</text>
+    <text x="712" y="353" fill="#CBD5E1" font-size="11.5">Hold ↑ 3–5s: Cycle Recoil Mode</text>
+  </g>
+
+  <!-- Bottom Quick Chord Reference Bar -->
+  <rect x="28" y="370" width="904" height="34" rx="8" fill="#172033" stroke="#334155" stroke-width="1.2"/>
+  <text x="480" y="391.5" text-anchor="middle" fill="#E2E8F0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600">
+    Quick Chords:   Rear-Right + Rear-Left (1.5s) = Exit   |   Rear-Right + Front-Right (0.8s) = Menu / ESC   |   Rear-Right + Pump (0.8s) = Pause
+  </text>
+</svg>

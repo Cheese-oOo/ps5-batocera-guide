@@ -1,10 +1,11 @@
 # PS5 Batocera Butterfly (v45) — Zero-PC Offline M.2 Upgrade Tools
 
+> [**← Guide Home**](../README.md) · [**Part 3 — Upgrading Batocera Butterfly (Full Walkthrough)**](../docs/03-upgrading-batocera.md)
+
 These three scripts safely upgrade a **PS5 Batocera Butterfly M.2 NVMe** installation to the latest Butterfly build directly on the PS5 — without plugging your USB stick into a PC and without touching `/userdata` (ROMs, BIOS, saves, configs).
 
-See [**Chapter 03 — Upgrading Batocera Butterfly**](../docs/03-upgrading-batocera.md) for the full plain-English walkthrough and verification checklist.
-
-> **Never use stock `batocera-upgrade` on PS5!** Stock `batocera-upgrade` installs a PC x86_64 kernel and squashfs layout that breaks PS5 Linux boot.
+> [!CAUTION]
+> **Never use stock `batocera-upgrade` on PS5!** Stock `batocera-upgrade` installs a PC x86_64 kernel and squashfs layout that breaks PS5 Linux boot. Always back up important saves/configs first — YMMV on bleeding-edge Butterfly dev builds.
 
 ---
 

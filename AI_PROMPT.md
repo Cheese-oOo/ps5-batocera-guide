@@ -1,20 +1,32 @@
 # AI Assistant Prompts (Antigravity / Claude Code / Codex / Cursor)
 
-Copy and paste the prompt that matches where you are starting from into **Antigravity** or any terminal-capable AI coding agent. Every prompt instructs the agent to inspect read-only first, back up configs before editing, avoid `batocera-save-overlay` on PS5 ext4 rootfs, and verify the live result at the end.
+> [**← Guide Home**](README.md) · [**Part 1 — Build**](docs/01-build-and-flash.md) · [**Part 3 — Offline Upgrades**](docs/03-upgrading-batocera.md) · [**🎯 Bonus — Sinden Guide**](docs/04-sinden-lightguns-and-crosshairs.md)
 
-## Prompt Index
+Copy and paste the prompt matching where you are starting from into **Antigravity** or any terminal-capable AI coding agent. Every prompt tells the agent to inspect read-only first, back up configs before editing, avoid `batocera-save-overlay` on PS5 ext4 rootfs, and verify the live result afterward.
 
-1. [Prompt 1 — Full PS5 Batocera Butterfly (v45) + Sinden Docker Build](#prompt-1--full-ps5-batocera-butterfly-v45--sinden-docker-build)
-2. [Prompt 2 — Hot-Install Sinden Lightgun Support + M.2 / USB-Free Setup Over SSH](#prompt-2--hot-install-sinden-lightgun-support--m2--usb-free-setup-over-ssh)
-3. [Prompt 3 — Mass Auto-Classify Your ROM Set for Per-Game Sinden Recoil](#prompt-3--mass-auto-classify-your-rom-set-for-per-game-sinden-recoil)
-4. [Prompt 4 — Zero-PC Offline Batocera Butterfly M.2 Upgrade Over SSH](#prompt-4--zero-pc-offline-batocera-butterfly-m2-upgrade-over-ssh)
-5. [Prompt 5 — Enable Always-On Lightgun Crosshairs + Full ROM & System Audit](#prompt-5--enable-always-on-lightgun-crosshairs--full-rom--system-audit)
+> [!WARNING]
+> **YMMV & Confirmation Rule:** Always review any disk-wipe (`dd`, `m2_init`, `ps5-m2-install`) or system-modifying command an AI agent proposes before confirming — you are responsible for verifying target device paths on your own machine!
+
+---
+
+## Choose Your Prompt
+
+| # | Track | Prompt | Best For | Where It Runs |
+|---:|---|---|---|---
+| **1** | **Core Guide** | [Full PS5 Batocera Butterfly (v45) + Sinden Docker Build](#prompt-1--full-ps5-batocera-butterfly-v45--sinden-docker-build) | Building a fresh `ps5-batocera.img` from source | Linux / WSL2 + Docker Desktop |
+| **4** | **Core Guide** | [Zero-PC Offline Batocera Butterfly M.2 Upgrade Over SSH](#prompt-4--zero-pc-offline-batocera-butterfly-m2-upgrade-over-ssh) | Updating an M.2 PS5 build via `boot.tar.xz` | SSH to PS5 (`root@<PS5-IP>`) |
+| **2** | **🎯 Bonus: Sinden** | [Hot-Install Sinden Lightgun Support + M.2 / USB-Free Setup Over SSH](#prompt-2--hot-install-sinden-lightgun-support--m2--usb-free-setup-over-ssh) | Adding 7.3.3 UVC drivers, fixes & M.2 transfer on an existing boot | SSH to PS5 (`root@<PS5-IP>`) |
+| **3** | **🎯 Bonus: Sinden** | [Mass Auto-Classify Your ROM Set for Per-Game Sinden Recoil](#prompt-3--mass-auto-classify-your-rom-set-for-per-game-sinden-recoil) | Installing `sinden_recoil.py` + classifying all ROMs cleanly | SSH or WSL SHARE mount |
+| **5** | **🎯 Bonus: Sinden** | [Enable Always-On Lightgun Crosshairs + Full ROM & System Audit](#prompt-5--enable-always-on-lightgun-crosshairs--full-rom--system-audit) | Enabling 30+ emulator crosshairs & auditing ROMs/runners | SSH to PS5 (`root@<PS5-IP>`) |
 
 ---
 
 ## Prompt 1 — Full PS5 Batocera Butterfly (v45) + Sinden Docker Build
 
-Use this on Linux or Windows (WSL2 + Docker Desktop) to build the complete PS5 Batocera Butterfly (v45) image from source with Sinden UVC camera drivers, PS5 Wi-Fi/BT/GPU fixes, DualSense hotkeys, and storage manager patches.
+*Track: **Core Guide** · Host: Linux or Windows (WSL2 + Docker Desktop)* — Build the complete PS5 Batocera Butterfly (v45) image from source with Sinden UVC camera drivers, PS5 Wi-Fi/BT/GPU fixes, DualSense hotkeys, and storage manager patches.
+
+<details>
+<summary><b>📋 Click to expand &amp; copy Prompt 1</b></summary>
 
 ```text
 I want you to build a bootable Batocera Butterfly (v45) image for PlayStation 5 with full Sinden Lightgun support, using https://github.com/ps5-linux/ps5-linux-image and the patches/tools in https://github.com/Cheese-oOo/ps5-batocera-guide.
@@ -45,11 +57,16 @@ What I want you to do step by step:
 4. Guide me through flashing, verifying the FAT32 `/boot` partition, and ask if I also want to install onto my internal PS5 M.2 NVMe SSD (`--usb-free`), enable always-on crosshairs, or run Prompt 3 for per-game Sinden recoil.
 ```
 
+</details>
+
 ---
 
 ## Prompt 2 — Hot-Install Sinden Lightgun Support + M.2 / USB-Free Setup Over SSH
 
-Use this on an already-booted **Linux `7.3.3` PS5 Batocera Butterfly** system to add Sinden UVC camera drivers, fix Mono `/run` execution + `libjpeg.so.8`, install hotkey chords, and optionally move to M.2 NVMe with USB-free post-boot.
+*Track: **🎯 Bonus Sinden Guide** · Host: Booted Linux `7.3.3` PS5 Batocera Butterfly* — Add Sinden UVC camera drivers, fix Mono `/run` execution + `libjpeg.so.8`, install hotkey chords, and optionally move to M.2 NVMe with USB-free post-boot.
+
+<details>
+<summary><b>📋 Click to expand &amp; copy Prompt 2</b></summary>
 
 ```text
 I have an already-booted PS5 Batocera Butterfly (v45) installation reachable over SSH at `root@<PS5-IP>`. Help me get Sinden Lightguns (and optionally M.2 NVMe + USB-free post-boot) working cleanly using https://github.com/Cheese-oOo/ps5-batocera-guide.
@@ -79,13 +96,16 @@ What I want you to do:
    - Ask if I want to move Batocera to `/dev/nvme0n1` using `ps5-batocera-m2-tools-v2.0.0.tar.gz` from Release `v2.0.0` (`ps5-m2-install --usb-free`, or `ps5-m2-usb-free` if already on M.2). Warn me clearly before any M.2 wipe.
 ```
 
+</details>
+
 ---
 
 ## Prompt 3 — Mass Auto-Classify Your ROM Set for Per-Game Sinden Recoil
 
-Use this on **PS5 Batocera** (or **PC Batocera v43/v44/v45**) to install `sinden_recoil.py` + `sinden_recoil.sh` and automatically classify Single Shot vs. Machine Gun vs. Off across your entire ROM library.
+*Track: **🎯 Bonus Sinden Guide** · Host: PS5 Batocera or PC Batocera v43/v44/v45* — Install `sinden_recoil.py` + `sinden_recoil.sh` and automatically classify Single Shot vs. Machine Gun vs. Off across your entire ROM library. *(Built and tested specifically for **Sinden Lightguns**.)*
 
-*(Built and tested specifically for **Sinden Lightguns**.)*
+<details>
+<summary><b>📋 Click to expand &amp; copy Prompt 3</b></summary>
 
 ```text
 I want you to configure an automatic per-game Sinden Lightgun recoil switcher (Single Shot vs. Machine Gun vs. Off) across my entire Batocera lightgun ROM collection, based on `sinden-extras/recoil/` from https://github.com/Cheese-oOo/ps5-batocera-guide.
@@ -114,11 +134,16 @@ What I want you to do:
    - Back up `/userdata/system/batocera.conf` first (`cp -p`), preserve `0600` perms & LF endings, wrap overrides in `# --- Per-game Sinden recoil overrides ---`, run `sinden_recoil.py audit` (confirm 0 mismatches), run `sinden_recoil.py export`, test `--dry-run`, and `sync`.
 ```
 
+</details>
+
 ---
 
 ## Prompt 4 — Zero-PC Offline Batocera Butterfly M.2 Upgrade Over SSH
 
-Use this whenever a newer **Batocera Butterfly (v45)** build is released and you want an agent to safely guide and execute the 3-stage offline M.2 upgrade over SSH without touching `/userdata` or plugging your USB into a PC.
+*Track: **Core Guide** · Host: Booted M.2 PS5 Batocera Butterfly* — Safely guide and execute the 3-stage offline M.2 upgrade over SSH without touching `/userdata` or plugging your USB into a PC.
+
+<details>
+<summary><b>📋 Click to expand &amp; copy Prompt 4</b></summary>
 
 ```text
 I want to upgrade my PS5 Batocera Butterfly M.2 installation (reachable over SSH at `root@<PS5-IP>`) to the latest Butterfly build using the Zero-PC Offline M.2 Upgrade method from https://github.com/Cheese-oOo/ps5-batocera-guide (docs/03-upgrading-batocera.md and `upgrade-tools/`).
@@ -138,11 +163,16 @@ Walk me through all 3 stages cleanly:
 5. Post-upgrade check (back on M.2): verify new `batocera.version`, `df -h / /userdata`, `lsmod | grep -E 'moal|uvcvideo|uinput'`, `batocera-guns`, running `LightgunMono` daemons, and any custom pack post-upgrade checks.
 ```
 
+</details>
+
 ---
 
 ## Prompt 5 — Enable Always-On Lightgun Crosshairs + Full ROM & System Audit
 
-Use this on your running PS5 Batocera to make sure crosshairs show in every lightgun emulator (`lr-mame`, MAME, FBNeo, Dolphin, Flycast, Keisho, PCSX2/PCSX2x6, DuckStation/SwanStation, ArcadeDuck, Lindbergh, Chihiro, RPCS3, Saturn, SNES, MD/MS/Sega CD, NES, Atari) and audit that every ROM folder, Wine runner, and symlink is healthy.
+*Track: **🎯 Bonus Sinden Guide** · Host: Booted PS5 Batocera Butterfly* — Make sure crosshairs show across every lightgun emulator (`lr-mame`, MAME, FBNeo, Dolphin, Flycast, Keisho, PCSX2/PCSX2x6, DuckStation/SwanStation, ArcadeDuck, Lindbergh, Chihiro, RPCS3, Saturn, SNES, MD/MS/Sega CD, NES, Atari) and audit that every ROM folder, Wine runner, and symlink is healthy.
+
+<details>
+<summary><b>📋 Click to expand &amp; copy Prompt 5</b></summary>
 
 ```text
 SSH into my PS5 Batocera installation at `root@<PS5-IP>` and perform two tasks based on https://github.com/Cheese-oOo/ps5-batocera-guide (docs/04-sinden-lightguns-and-crosshairs.md and docs/06-troubleshooting-and-verification.md):
@@ -158,3 +188,5 @@ SSH into my PS5 Batocera installation at `root@<PS5-IP>` and perform two tasks b
    - Check for any broken symlinks under `/userdata/roms` and `/userdata/system`.
    - Report a concise summary table of findings and any recommended fixes before changing any ROM or emulator settings.
 ```
+
+</details>

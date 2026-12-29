@@ -1,16 +1,19 @@
 # Per-Game Sinden Recoil Switcher (Single Shot vs. Machine Gun vs. Off)
 
-Stock Batocera sets `controllers.guns.recoil` **globally**, so switching between a single-shot game (*Time Crisis*, *Duck Hunt*, *Point Blank*, *House of the Dead 1–3*) and a full-auto cabinet (*Operation Wolf*, *Alien 3*, *Terminator 2*, *Ghost Squad*, *HOTD 4*, *Let's Go Jungle*, *Aliens Armageddon*, etc.) normally forces you to hold D-Pad Up on every gun for 3–5 seconds on each launch.
+> [**← Core Guide Home**](../../README.md) · [**🎯 Bonus Guide: Sinden Lightguns**](../../docs/04-sinden-lightguns-and-crosshairs.md) · [**Sinden Extras**](../README.md)
 
-[`sinden_recoil.py`](sinden_recoil.py) + [`sinden_recoil.sh`](sinden_recoil.sh) automate this using an EmulationStation `gameStart` / `gameStop` hook stored completely in `/userdata/system/` so your configuration survives system updates and M.2 transfers cleanly.
+Stock Batocera sets `controllers.guns.recoil` **globally**, so switching between a single-shot game (*Time Crisis*, *Duck Hunt*, *Point Blank*, *House of the Dead 1–3*) and a full-auto cabinet (*Operation Wolf*, *Alien 3*, *Terminator 2*, *Ghost Squad*, *HOTD 4*, *Let's Go Jungle*, *Aliens Armageddon*, etc.) normally forces you to hold <kbd>D-Pad Up</kbd> on every gun for 3–5 seconds before each game.
 
-> **Hardware note:** This tool is built specifically for **Sinden Lightguns** (`LightgunMono` + `virtual-sindenlightgun-add`). I only own Sindens and do **not** know if it can be adapted for other recoil gun brands (GUN4IR, Retro Shooter, OpenFIRE, etc.).
+[`sinden_recoil.py`](sinden_recoil.py) + [`sinden_recoil.sh`](sinden_recoil.sh) automate this using an EmulationStation `gameStart` / `gameStop` hook stored completely in `/userdata/system/` so your setup survives OS upgrades and M.2 transfers cleanly.
+
+> [!NOTE]
+> **Hardware Compatibility (YMMV):** Built and tested specifically for **Sinden Lightguns** (`LightgunMono` + `virtual-sindenlightgun-add`). I only own Sindens and do **not** know if this can be adapted for other recoil gun brands (GUN4IR, Retro Shooter, OpenFIRE, etc.).
 
 ---
 
 ## Supported Recoil Modes
 
-Keep global `controllers.guns.recoil=gun` in `/userdata/system/batocera.conf`, then set per-game or per-system overrides as `<system>["<exact_rom_filename>"].sinden_recoil=<mode>` or `<system>.sinden_recoil=<mode>`:
+Keep global `controllers.guns.recoil=gun` in `/userdata/system/batocera.conf`, then add per-game or per-system overrides as `<system>["<exact_rom_filename>"].sinden_recoil=<mode>` or `<system>.sinden_recoil=<mode>`:
 
 | Mode Key | Alias | Behavior | `TriggerRecoilNormalOrRepeat` | `RecoilStrength` | `AutoRecoilStrength` | `AutoRecoilStartDelay` |
 |---|---|---|---|---:|---:|---:|
@@ -19,7 +22,7 @@ Keep global `controllers.guns.recoil=gun` in `/userdata/system/batocera.conf`, t
 | `machinegun-quiet` *(recommended auto)* | — | Full-auto rapid pulses without abusing the solenoid | `1` | `100` | `40` | `1 ms` |
 | `machinegun` | — | Full-auto rapid pulses at max strength | `1` | `100` | `100` | `1 ms` |
 | `mixed` | — | Strong single shot (`100`) on tap, quiet auto (`40`) after `25 ms` hold | `1` | `100` | `40` | `25 ms` |
-| `off` | `disabled`, `0` | Recoil disabled (e.g. non-gun / melee titles) | `0` | `100` | `40` | `150 ms` |
+| `off` | `disabled`, `0` | Recoil disabled *(e.g. non-gun / melee titles)* | `0` | `100` | `40` | `150 ms` |
 
 When spawning `mono-service` after a mode switch, `sinden_recoil.py` automatically injects `LD_PRELOAD=/usr/lib/libjpeg.so.8` on PS5 Batocera (`/etc/init.d/S00ps5runexec` present) so the Sinden camera library stays linked.
 
@@ -31,11 +34,9 @@ When spawning `mono-service` after a mode switch, `sinden_recoil.py` automatical
    ```sh
    sh install_sinden_recoil.sh
    ```
-   This installs:
-   - `/userdata/system/sinden_recoil/sinden_recoil.py`
-   - `/userdata/system/scripts/sinden_recoil.sh` *(EmulationStation `gameStart` / `gameStop` hook)*
+   This installs `/userdata/system/sinden_recoil/sinden_recoil.py` and `/userdata/system/scripts/sinden_recoil.sh` (the EmulationStation `gameStart` / `gameStop` hook).
 
-2. Make sure global single-shot default is set in `/userdata/system/batocera.conf`:
+2. Confirm global single-shot default is set in `/userdata/system/batocera.conf`:
    ```ini
    controllers.guns.recoil=gun
    ```
@@ -70,4 +71,5 @@ python3 /userdata/system/sinden_recoil/sinden_recoil.py --dry-run gameStart mame
 
 ## Auto-Classifying an Entire ROM Set With an AI Coding Agent
 
-Rather than adding hundreds of `batocera.conf` lines manually, point **Antigravity** (or Claude Code, Codex, Cursor, etc.) at your mounted `/userdata` share using **Prompt 3** in [`AI_PROMPT.md`](../../AI_PROMPT.md). It scans every ROM folder, classifies Single Shot vs. Machine Gun vs. Off, shows you the list to review, writes exact matching overrides, and runs `sinden_recoil.py audit` to confirm zero filename typos.
+> [!TIP]
+> Rather than adding hundreds of `batocera.conf` lines by hand, point **Antigravity** (or Claude Code, Codex, Cursor, etc.) at your mounted `/userdata` share using **Prompt 3** in [`AI_PROMPT.md`](../../AI_PROMPT.md). It scans every ROM folder, classifies Single Shot vs. Machine Gun vs. Off, shows you the list to review first, writes exact matching overrides, and runs `sinden_recoil.py audit` to verify zero filename typos.

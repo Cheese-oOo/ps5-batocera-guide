@@ -1,25 +1,25 @@
 # PS5 Batocera Butterfly (v45) — M.2 NVMe SSD & USB-Free Boot Tools
 
+> [**← Guide Home**](../README.md) · [**Part 2 — Installing on the PS5 Internal M.2 NVMe SSD**](../docs/02-m2-nvme-install.md)
+
 These scripts transfer a booted USB **PS5 Batocera Butterfly (v45)** installation onto the PS5's internal **M.2 NVMe expansion SSD** (`/dev/nvme0n1`) and optionally enable **USB-free post-boot mode** so you can unplug the USB stick once Batocera finishes loading.
 
-See [**Chapter 02 — Installing on the PS5 Internal M.2 NVMe SSD**](../docs/02-m2-nvme-install.md) for the complete walkthrough.
-
-> **Warning:** Running `ps5-m2-install` (`m2_init`) **permanently erases `/dev/nvme0n1`**. Back up any PS5 games or data on the M.2 SSD first. Your original USB rootfs is left intact with `.usb` boot backups so you can switch back anytime.
+> [!CAUTION]
+> **Drive Wipe Warning (YMMV):** Running `ps5-m2-install` (`m2_init`) **permanently erases `/dev/nvme0n1`**. Back up any PS5 games or data on the M.2 SSD first — double-check target device names! Your original USB rootfs stays intact with `.usb` boot backups so you can switch back anytime.
 
 ---
 
 ## Included Scripts vs. Release Archive
 
-- Tracked in Git:
-  - [`install-tools.sh`](install-tools.sh)
-  - [`scripts/ps5-m2-install`](scripts/ps5-m2-install) *(supports `--yes`, `--skip-userdata`, and `--usb-free`)*
-  - [`scripts/ps5-m2-usb-free`](scripts/ps5-m2-usb-free) *(converts an existing M.2 install to USB-free post-boot)*
-  - [`scripts/m2_exec.sh`](scripts/m2_exec.sh) *(instant `kexec` switch from USB into M.2)*
-  - [`scripts/ps5-boot-target`](scripts/ps5-boot-target) *(works in both standard and USB-free post-boot mode)*
-  - [`scripts/ps5-share-init`](scripts/ps5-share-init) *(NVMe-safe first-boot `SHARE` creator)*
-- Ready-to-drop bundles with compiled `bin/{m2_init,ps5_control,kexec}` utilities live in [**GitHub Release `v2.0.0`**](https://github.com/Cheese-oOo/ps5-batocera-guide/releases/tag/v2.0.0):
-  - `ps5-batocera-m2-tools-v2.0.0.zip` (for Windows File Explorer `\\BATOCERA\share\system\`)
-  - `ps5-batocera-m2-tools-v2.0.0.tar.gz` (for `scp` / Linux)
+| File / Bundle | Notes |
+|---|---|
+| [`install-tools.sh`](install-tools.sh) | Installs binaries & scripts into `/usr/local/sbin` |
+| [`scripts/ps5-m2-install`](scripts/ps5-m2-install) | M.2 NVMe installer *(supports `--yes`, `--skip-userdata`, and `--usb-free`)* |
+| [`scripts/ps5-m2-usb-free`](scripts/ps5-m2-usb-free) | Converts an existing M.2 install to USB-free post-boot |
+| [`scripts/m2_exec.sh`](scripts/m2_exec.sh) | Instant `kexec` switch from USB into M.2 |
+| [`scripts/ps5-boot-target`](scripts/ps5-boot-target) | Works in both standard and USB-free post-boot mode |
+| [`scripts/ps5-share-init`](scripts/ps5-share-init) | NVMe-safe first-boot `SHARE` creator |
+| [**GitHub Release `v2.0.0`**](https://github.com/Cheese-oOo/ps5-batocera-guide/releases/tag/v2.0.0) | Ready-to-drop bundles with compiled `bin/{m2_init,ps5_control,kexec}` (`ps5-batocera-m2-tools-v2.0.0.zip` for Windows `\\BATOCERA\share\system\` or `.tar.gz` for `scp`) |
 
 ---
 

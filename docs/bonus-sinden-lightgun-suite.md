@@ -82,6 +82,9 @@ gun 2: /dev/input/eventYY (Sinden lightgun ...)
 > [!TIP]
 > If a gun shows up in `lsusb` but fails to track, inspect the Mono daemon logs: `cat /var/log/virtual-sindenlightgun-devices.*.log2`.
 
+> [!NOTE]
+> **Dual-Gun & Wine Stability Fixes (Batocera v45+ / LGL Builds):** If P2 stops working in `lr-mame` (*Point Blank 1*) due to a poisoned `common.rmp`, gun buttons drop after exiting Wine games (`border.py` dual-remap race), *Point Blank X* P2 coin/triggers need `KEY_5` + reload-aware `batocera-wine-guns`, or *The House of the Dead: Remake* stalls on *"Play to Start"* (`wine-proton-10.0-3-amd64` + `.keys`), see [**Troubleshooting — Bonus: Sinden Lightguns & Crosshairs**](06-troubleshooting-and-verification.md#bonus-sinden-lightguns--crosshairs) or run `post_upgrade_check.py --fix` from [`Cheese-oOo/lgl-batocera-toolkit`](https://github.com/Cheese-oOo/lgl-batocera-toolkit).
+
 ---
 
 ## 3. Always-On Global Lightgun Crosshairs (All Emulators + `lr-mame`)

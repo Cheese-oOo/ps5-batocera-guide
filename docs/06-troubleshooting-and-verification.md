@@ -4,7 +4,7 @@
 
 Use this diagnostic checklist after a fresh build, M.2 install, migration, or Butterfly offline upgrade — plus categorized fixes for common PS5 Batocera and Bonus Sinden Lightgun issues.
 
-**In this chapter:** [1. SSH Health Check](#1-quick-health-check-script-run-over-ssh) · [2. Boot & Storage](#boot--storage-issues) · [Wi-Fi, Audio & Controllers](#wi-fi-audio--controllers) · [Offline Upgrades](#offline-upgrade--script-issues) · [🎯 Bonus: Sinden](#bonus-sinden-lightguns--crosshairs) · [3. Log Files](#3-useful-log-files-on-ps5-batocera)
+**In this chapter:** [1. SSH Health Check](#1-quick-health-check-script-run-over-ssh) · [2. Boot & Storage](#boot--storage-issues) · [Wi-Fi, Audio & Controllers](#wi-fi-audio--controllers) · [Offline Upgrades](#offline-upgrade--script-issues) · [Wine & Themes](#wine-arcade-pc--themes) · [🎯 Bonus: Sinden](#bonus-sinden-lightguns--crosshairs) · [3. Log Files](#3-useful-log-files-on-ps5-batocera)
 
 ---
 
@@ -65,6 +65,13 @@ ls -la /etc/init.d/S00ps5runexec /etc/init.d/S06ps5firmware /etc/init.d/S07ps5sh
 | **USB boots slowly or misses `/userdata` during offline upgrade** | `batocera-boot.conf.usb` still had an unplugged external drive `sharedevice=DEV ...` | Run `ps5-prep-usb-upgrade.sh` (or set `sharedevice=INTERNAL` in `/boot/batocera-boot.conf.usb`) before rebooting onto USB |
 | **Syntax check fails on `/etc/init.d/S08connman` with `sh -n`** | `S08connman` uses `#!/bin/bash` and bash process substitution `< <(...)` | Always check `S08connman` with **`bash -n`**, not `sh -n` |
 
+### Wine, Arcade PC & Themes
+
+| Symptom | Root Cause | Fix |
+|---|---|---|
+| ***The House of the Dead: Remake* (`arcadepc`) freezes on a dark *"Play to Start"* screen** | `wine-9.22-amd64` + AMD Oberon RADV + v45 `ntsync` stalls Unity 2020.3's Media Foundation `MainMenuMovieController`; Arcade Mod expects `KEY_1`/`KEY_2` Start | Add `arcadepc["The House of the Dead Remake.wsquashfs"].wine-runner=wine-proton-10.0-3-amd64` in `/userdata/system/batocera.conf` and copy `The House of the Dead Remake.wsquashfs.keys` from [`Cheese-oOo/lgl-batocera-toolkit`](https://github.com/Cheese-oOo/lgl-batocera-toolkit/tree/main/upgrade-toolkit/keys) into `/userdata/roms/arcadepc/` |
+| **Custom `/userdata/themes/es-theme-carbon` ignored by EmulationStation** | Batocera's `ThemeData::getThemeSets()` scans `/userdata/themes` before `/usr/share/emulationstation/themes` and overwrites identical folder names with the built-in theme | Rename your custom folder (e.g. `/userdata/themes/es-theme-carbon-lgl`) and select it in **Main Menu → User Interface Settings → Theme Set** |
+
 ### Bonus: Sinden Lightguns & Crosshairs
 
 | Symptom | Root Cause | Fix |
@@ -72,6 +79,9 @@ ls -la /etc/init.d/S00ps5runexec /etc/init.d/S06ps5firmware /etc/init.d/S07ps5sh
 | **No `/dev/video*` when Sinden Lightgun is plugged in** | Kernel lacks V4L2/UVC modules (`uvcvideo.ko`, `videodev.ko`) | Build with [`01-kernel-uvc-sinden.patch`](../patches/01-kernel-uvc-sinden.patch) or run `sinden-extras/install_uvc_modules.sh` with `ps5-uvc-modules-7.3.3.tar.gz` |
 | **`/dev/video0` & `/dev/ttyACM0` exist, but Sinden won't track / calibrate** | `/run` mounted `noexec`, `libCameraInterface.so` is `0644`, or `mono-service` missing `LD_PRELOAD=/usr/lib/libjpeg.so.8` | Check `mount \| grep ' on /run '` (must show `exec`, not `noexec`), `ls -l /usr/share/sinden/libCameraInterface.so` (`0755`), and `/var/log/virtual-sindenlightgun-devices.*.log2` |
 | **Second Sinden Lightgun not detected** | Both guns share the same USB Product ID, or USB power drop on unpowered hub | Flash unique firmware IDs (Red/Blue/Black or CamC/CamD) using Sinden Windows software; plug into rear USB ports or a powered hub; verify `lsusb \| grep 16d0` shows two distinct IDs |
+| **Player 2 Sinden trigger/buttons dead in RetroArch (`lr-mame` *Point Blank 1*, PSX, FBNeo)** | Poisoned `/userdata/system/configs/retroarch/config/remaps/common/common.rmp` forcing `input_libretro_device_p1/p2 = "0"` (`RETRO_DEVICE_NONE`) | Back up and remove `common.rmp` (or run `post_upgrade_check.py --fix` from [`Cheese-oOo/lgl-batocera-toolkit`](https://github.com/Cheese-oOo/lgl-batocera-toolkit)) |
+| **Sinden buttons stop responding intermittently after exiting Wine/arcade games (tracking still works)** | LGL's `/userdata/system/sinden/border.py` launches `virtual-sindenlightgun-remap` asynchronously once per gun in parallel on `gameStop` | Patch `border.py` to run `subprocess.run(['/usr/bin/virtual-sindenlightgun-remap'], check=False)` once synchronously + `break` (automated by `post_upgrade_check.py --fix`) |
+| ***Point Blank X* (Namco ES3 / DemulShooter) P2 coin or trigger unresponsive** | Single shared `COIN=KEY_5` in `PointBlankX_BepInEx_DemulShooter_Plugin.ini` while Gun 2 defaults to `KEY_6`, plus lexicographical `event*` sorting and offscreen trigger suppression on no-reload games (`pbx`, `rha`, `mib`, `pvz`) in `batocera-wine-guns` | Copy `Point Blank X (demul).wsquashfs.keys` (Gun 2 Rear-Right `1` → `KEY_5`) into `/userdata/roms/namcoes3/` and patch `batocera-wine-guns` via [`Cheese-oOo/lgl-batocera-toolkit`](https://github.com/Cheese-oOo/lgl-batocera-toolkit) `post_upgrade_check.py --fix` |
 | **Crosshairs missing in `lr-mame` or console cores** | Sinden virtual udev nodes lack `ID_INPUT_GUN_NEED_CROSS="1"`, emulator `global.*` crosshair keys aren't set, or MAME `default.cfg`/per-game `.cfg` has `mode="0"` | Run [`sinden-extras/enable_all_crosshairs.sh`](../sinden-extras/enable_all_crosshairs.sh) and confirm `batocera-guns` shows `needs cross: True` on every gun |
 
 ---
